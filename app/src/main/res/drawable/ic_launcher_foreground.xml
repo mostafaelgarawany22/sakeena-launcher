@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle luminous outer ring -->
+    <path
+        android:fillColor="#1A5EEAD4"
+        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z" />
+    <!-- Minimal serene crescent -->
+    <path
+        android:fillColor="#5EEAD4"
+        android:pathData="M58,31 C45.85,31 36,40.85 36,53 C36,65.15 45.85,75 58,75 C63.2,75 68,73.2 71.7,70.2 C69.1,71.2 66.2,71.7 63.2,71.7 C51.5,71.7 42,62.2 42,50.5 C42,41.6 47.5,34 55.3,31.2 C56.2,31.1 57.1,31 58,31 Z" />
+    <!-- Living island pill accent dot -->
+    <path
+        android:fillColor="#E7C27D"
+        android:pathData="M62,46 A4.5,4.5 0 1,1 61.99,46 Z" />
+    <!-- Subtle bottom dock pill -->
+    <path
+        android:fillColor="#995EEAD4"
+        android:pathData="M41,79 L67,79 C68.66,79 70,80.34 70,82 C70,83.66 68.66,85 67,85 L41,85 C39.34,85 38,83.66 38,82 C38,80.34 39.34,79 41,79 Z" />
+</vector>
