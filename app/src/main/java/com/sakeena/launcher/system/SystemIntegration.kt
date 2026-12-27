@@ -1,13 +1,14 @@
 package com.sakeena.launcher.system
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.provider.CalendarContract
@@ -16,11 +17,10 @@ import android.view.KeyEvent
 import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
-import com.sakeena.launcher.bridge.RemoteFileItem
+import com.sakeena.launcher.data.LocalFileItem
 import com.sakeena.launcher.data.ScheduleBlock
 import java.io.File
+import java.io.FileOutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,6 +30,11 @@ data class InstalledApp(
     val label: String,
     val packageName: String,
     val categoryHint: String
+)
+
+data class TabletBatteryInfo(
+    val percent: Int = 100,
+    val charging: Boolean = false
 )
 
 object SystemIntegration {
@@ -42,8 +47,7 @@ object SystemIntegration {
                 val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
                 if (pkg == context.packageName) return@mapNotNull null
                 val label = ri.loadLabel(pm).toString()
-                val category = classifyApp(pkg, label)
-                InstalledApp(label = label, packageName = pkg, categoryHint = category)
+                InstalledApp(label = label, packageName = pkg, categoryHint = classifyApp(pkg, label))
             }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
@@ -59,6 +63,16 @@ object SystemIntegration {
                 s.contains("browser") || s.contains("chrome") || s.contains("edge") -> "tools"
             else -> "other"
         }
+    }
+
+    fun getTabletBattery(context: Context): TabletBatteryInfo {
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val pct = if (level >= 0 && scale > 0) (level * 100) / scale else 100
+        val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        return TabletBatteryInfo(percent = pct, charging = charging)
     }
 
     fun launchApp(context: Context, packageName: String): Boolean {
@@ -94,43 +108,6 @@ object SystemIntegration {
         }
     }
 
-    /**
-     * Enables the HOME launcher alias on Honor Pad X9 and disables it on Honor 60
-     * so the phone never prompts to replace its native phone launcher.
-     */
-    fun setTabletHomeAliasEnabled(context: Context, enabled: Boolean) {
-        runCatching {
-            val cn = ComponentName(context, "com.sakeena.launcher.TabletHomeActivity")
-            val state = if (enabled) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-            context.packageManager.setComponentEnabledSetting(cn, state, PackageManager.DONT_KILL_APP)
-        }
-    }
-
-    /**
-     * Tries launching Honor's native Multi-Screen Collaboration / MagicRing / Cast settings.
-     */
-    fun openHonorConnectShortcut(context: Context): Boolean {
-        val candidates = listOf(
-            "com.hihonor.magiclink",
-            "com.hihonor.nearby",
-            "com.hihonor.synergy",
-            "com.huawei.nearby"
-        )
-        for (pkg in candidates) {
-            if (launchApp(context, pkg)) return true
-        }
-        return runCatching {
-            context.startActivity(
-                Intent(Settings.ACTION_CAST_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            true
-        }.getOrDefault(false)
-    }
-
     fun dispatchTabletMedia(context: Context, cmd: String) {
         val code = when (cmd) {
             "play_pause" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
@@ -143,6 +120,40 @@ object SystemIntegration {
             audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
             audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
         }
+    }
+
+    /**
+     * Imports a user-selected gallery image safely downsampled for Honor Pad X9's 2000x1200 screen
+     * so custom wallpapers stay crisp and lightweight in memory.
+     */
+    fun saveCustomWallpaperFromUri(context: Context, uri: Uri): String? {
+        return runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            }
+            val maxDim = 2400
+            var sample = 1
+            while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+                sample *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
+            } ?: return null
+
+            // Remove previous saved custom wallpaper files to avoid wasting storage
+            context.filesDir.listFiles()
+                ?.filter { it.name.startsWith("custom_wallpaper_") }
+                ?.forEach { it.delete() }
+
+            val outFile = File(context.filesDir, "custom_wallpaper_${System.currentTimeMillis()}.jpg")
+            FileOutputStream(outFile).use { fos ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos)
+            }
+            bitmap.recycle()
+            outFile.absolutePath
+        }.getOrNull()
     }
 
     fun hasAllFilesAccess(): Boolean {
@@ -172,25 +183,26 @@ object SystemIntegration {
         }
     }
 
-    fun listLocalFiles(shortcutOrPath: String): Pair<String, List<RemoteFileItem>> {
+    fun listLocalFiles(shortcutOrPath: String): Pair<String, List<LocalFileItem>> {
         val root = Environment.getExternalStorageDirectory()
         val dir = when (shortcutOrPath) {
             "", "@root" -> root
             "@downloads" -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             "@documents" -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
             "@pictures" -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            "@movies" -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
             else -> File(shortcutOrPath)
         }
         if (!dir.exists() || !dir.isDirectory) return dir.absolutePath to emptyList()
         val items = (dir.listFiles() ?: emptyArray())
             .filter { !it.name.startsWith(".") }
             .sortedWith(compareByDescending<File> { it.isDirectory }.thenByDescending { it.lastModified() })
-            .take(150)
+            .take(180)
             .map { f ->
                 val ext = f.extension.lowercase()
                 val mime = if (f.isDirectory) "inode/directory"
                 else MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
-                RemoteFileItem(
+                LocalFileItem(
                     name = f.name,
                     path = f.absolutePath,
                     isDirectory = f.isDirectory,
@@ -265,19 +277,6 @@ object SystemIntegration {
             }
         }
         return list
-    }
-
-    fun generateQrBitmap(content: String, sizePx: Int = 420): Bitmap? {
-        return runCatching {
-            val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx)
-            val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-            for (x in 0 until sizePx) {
-                for (y in 0 until sizePx) {
-                    bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
-                }
-            }
-            bmp
-        }.getOrNull()
     }
 
     fun formatFileSize(bytes: Long): String = when {

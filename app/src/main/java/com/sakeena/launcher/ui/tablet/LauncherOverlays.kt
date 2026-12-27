@@ -28,27 +28,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LocationCity
-import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.RingVolume
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -59,11 +54,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,34 +66,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sakeena.launcher.bridge.BridgeConstants
-import com.sakeena.launcher.bridge.DiscoveredBridge
-import com.sakeena.launcher.bridge.RemoteFileItem
+import com.sakeena.launcher.data.AccentOverride
 import com.sakeena.launcher.data.AppLanguage
 import com.sakeena.launcher.data.LauncherPreferences
+import com.sakeena.launcher.data.LocalFileItem
 import com.sakeena.launcher.data.QuickNote
 import com.sakeena.launcher.data.TaskItem
 import com.sakeena.launcher.data.ThemePreset
+import com.sakeena.launcher.data.WallpaperPreset
 import com.sakeena.launcher.i18n.LocalStrings
 import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import com.sakeena.launcher.system.InstalledApp
 import com.sakeena.launcher.system.SystemIntegration
-import com.sakeena.launcher.ui.PhoneBridgeClientState
 import com.sakeena.launcher.ui.components.AppIconTile
 import com.sakeena.launcher.ui.components.PillChip
 import com.sakeena.launcher.ui.components.SectionHeader
-import com.sakeena.launcher.ui.components.StatusDot
 import com.sakeena.launcher.ui.theme.LocalSakeenaPalette
+import com.sakeena.launcher.ui.theme.accentColorFor
 import com.sakeena.launcher.ui.theme.paletteFor
+import com.sakeena.launcher.ui.wallpaper.ProceduralWallpaperCanvas
 import java.io.File
 
 @Composable
 private fun OverlayShell(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     onDismiss: () -> Unit,
     headerExtra: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit
@@ -109,16 +105,16 @@ private fun OverlayShell(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.56f))
+            .background(Color.Black.copy(alpha = 0.48f))
             .clickable { onDismiss() }
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 880.dp)
+                .widthIn(max = 900.dp)
                 .fillMaxWidth()
-                .fillMaxHeight(0.88f)
+                .fillMaxHeight(0.89f)
                 .clip(RoundedCornerShape(28.dp))
                 .background(palette.islandBg)
                 .border(1.dp, palette.cardBorder, RoundedCornerShape(28.dp))
@@ -164,394 +160,28 @@ private fun OverlayShell(
 }
 
 @Composable
-fun PhoneHubOverlay(
-    phoneState: PhoneBridgeClientState,
-    discovered: List<DiscoveredBridge>,
-    savedHost: String,
-    savedPort: Int,
-    savedPin: String,
-    onConnect: (String, Int, String) -> Unit,
-    onDisconnect: () -> Unit,
-    onRefresh: () -> Unit,
-    onDismissNotification: (String) -> Unit,
-    onCopyText: (String) -> Unit,
-    onPullClipboard: () -> Unit,
-    onPushClipboard: (String?) -> Unit,
-    onLaunchPhoneApp: (String) -> Unit,
-    onOpenUrlOnPhone: (String) -> Unit,
-    onRingPhone: () -> Unit,
-    onOpenHonorConnect: () -> Unit,
-    onOpenPhoneFiles: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val palette = LocalSakeenaPalette.current
-    val strings = LocalStrings.current
-    var hostInput by remember(savedHost) { mutableStateOf(savedHost) }
-    var portInput by remember(savedPort) { mutableStateOf(savedPort.toString()) }
-    var pinInput by remember(savedPin) { mutableStateOf(savedPin) }
-    var activeTab by remember { mutableIntStateOf(0) }
-    var urlDraft by remember { mutableStateOf("") }
-    var clipDraft by remember { mutableStateOf("") }
-    var appQuery by remember { mutableStateOf("") }
-
-    OverlayShell(
-        title = strings.phoneHubTitle,
-        icon = Icons.Rounded.Smartphone,
-        onDismiss = onDismiss,
-        headerExtra = {
-            if (phoneState.connected) {
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Rounded.Refresh, strings.refresh, tint = palette.accent)
-                }
-            }
-        }
-    ) {
-        if (!phoneState.connected) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(strings.bridgeInstructions, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
-
-                if (discovered.isNotEmpty()) {
-                    Text(strings.discoveredDevices, style = MaterialTheme.typography.titleSmall, color = palette.accent)
-                    discovered.forEach { d ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.cardBgElevated)
-                                .border(1.dp, palette.accent.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-                                .clickable {
-                                    hostInput = d.host
-                                    portInput = d.port.toString()
-                                }
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text(d.serviceName, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
-                                Text("${d.host}:${d.port}", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
-                            }
-                            StatusDot(active = true)
-                        }
-                    }
-                }
-
-                Text(strings.manualConnect, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = hostInput,
-                        onValueChange = { hostInput = it },
-                        label = { Text(strings.phoneIp) },
-                        placeholder = { Text("192.168.1.5") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(2f)
-                    )
-                    OutlinedTextField(
-                        value = portInput,
-                        onValueChange = { portInput = it.filter { c -> c.isDigit() }.take(5) },
-                        label = { Text("Port") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                OutlinedTextField(
-                    value = pinInput,
-                    onValueChange = { pinInput = it.filter { c -> c.isDigit() }.take(6) },
-                    label = { Text(strings.pairingPin) },
-                    placeholder = { Text("123456") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (!phoneState.error.isNullOrBlank()) {
-                    Text(phoneState.error, style = MaterialTheme.typography.bodySmall, color = palette.danger)
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = {
-                            onConnect(
-                                hostInput,
-                                portInput.toIntOrNull() ?: BridgeConstants.DEFAULT_PORT,
-                                pinInput
-                            )
-                        },
-                        enabled = !phoneState.connecting && hostInput.isNotBlank() && pinInput.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color(0xFF04201C)),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(if (phoneState.connecting) strings.connecting else strings.connectBtn, fontWeight = FontWeight.Bold)
-                    }
-                    OutlinedButton(onClick = onOpenHonorConnect, shape = RoundedCornerShape(14.dp)) {
-                        Icon(Icons.Rounded.CastConnected, null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.honorConnectShortcut)
-                    }
-                }
-            }
-        } else {
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Status & Disconnect Strip
-                val info = phoneState.deviceInfo
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(palette.cardBgElevated)
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusDot(active = true)
-                        Column {
-                            Text(
-                                text = "${info?.manufacturer.orEmpty()} ${info?.model ?: "Honor 60"}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = palette.textPrimary
-                            )
-                            Text(
-                                text = "Android ${info?.androidVersion.orEmpty()} • ${info?.batteryPercent ?: 0}% • ${info?.freeStorageMb?.div(1024) ?: 0} GB free",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = palette.textSecondary
-                            )
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PillChip(label = strings.phoneFiles, icon = Icons.Rounded.Folder, selected = true, onClick = onOpenPhoneFiles)
-                        PillChip(label = strings.disconnectBtn, tint = palette.danger, onClick = onDisconnect)
-                    }
-                }
-
-                // Subtabs
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillChip(
-                        label = "${strings.phoneNotifications} (${phoneState.notifications.size})",
-                        selected = activeTab == 0,
-                        onClick = { activeTab = 0 }
-                    )
-                    PillChip(
-                        label = "${strings.phoneApps} (${phoneState.phoneApps.size})",
-                        selected = activeTab == 1,
-                        onClick = { activeTab = 1 }
-                    )
-                    PillChip(
-                        label = strings.openLinkOnPhone,
-                        selected = activeTab == 2,
-                        tint = palette.gold,
-                        onClick = { activeTab = 2 }
-                    )
-                }
-
-                when (activeTab) {
-                    0 -> {
-                        if (phoneState.notifications.isEmpty()) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(strings.noNotifications, color = palette.textMuted)
-                            }
-                        } else {
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(phoneState.notifications, key = { it.key }) { n ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(palette.cardBgElevated)
-                                            .padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                "${n.appName} — ${n.title}",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = palette.textPrimary
-                                            )
-                                            Text(
-                                                n.text,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = palette.textSecondary
-                                            )
-                                        }
-                                        if (!n.otpCode.isNullOrBlank()) {
-                                            PillChip(
-                                                label = "${strings.copyCode} ${n.otpCode}",
-                                                selected = true,
-                                                tint = palette.gold,
-                                                onClick = { onCopyText(n.otpCode) }
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                        }
-                                        IconButton(onClick = { onDismissNotification(n.key) }) {
-                                            Icon(Icons.Rounded.NotificationsOff, strings.dismiss, tint = palette.textMuted)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    1 -> {
-                        OutlinedTextField(
-                            value = appQuery,
-                            onValueChange = { appQuery = it },
-                            placeholder = { Text(strings.searchEverything) },
-                            leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        val filtered = phoneState.phoneApps.filter {
-                            appQuery.isBlank() || it.label.contains(appQuery, ignoreCase = true)
-                        }
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 140.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(filtered, key = { it.packageName }) { app ->
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(palette.cardBgElevated)
-                                        .clickable { onLaunchPhoneApp(app.packageName) }
-                                        .padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.accentSoft),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(app.label.take(1).uppercase(), color = palette.accent, fontWeight = FontWeight.Bold)
-                                    }
-                                    Text(
-                                        app.label,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = palette.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    else -> {
-                        Column(
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            // Open URL on Honor 60
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(
-                                    value = urlDraft,
-                                    onValueChange = { urlDraft = it },
-                                    placeholder = { Text(strings.enterUrlHint) },
-                                    leadingIcon = { Icon(Icons.Rounded.Link, null) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Button(
-                                    onClick = {
-                                        if (urlDraft.isNotBlank()) {
-                                            onOpenUrlOnPhone(urlDraft)
-                                            urlDraft = ""
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(14.dp)
-                                ) {
-                                    Text(strings.sendBtn)
-                                }
-                            }
-
-                            // Custom Clipboard Push/Pull
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(
-                                    value = clipDraft,
-                                    onValueChange = { clipDraft = it },
-                                    placeholder = { Text(strings.clipboardHint) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Button(
-                                    onClick = {
-                                        onPushClipboard(clipDraft.ifBlank { null })
-                                        clipDraft = ""
-                                    },
-                                    shape = RoundedCornerShape(14.dp)
-                                ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Send, null, modifier = Modifier.size(16.dp))
-                                }
-                            }
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                PillChip(label = strings.pasteFromPhone, icon = Icons.Rounded.ContentPaste, selected = true, onClick = onPullClipboard)
-                                PillChip(label = strings.ringPhone, icon = Icons.Rounded.RingVolume, tint = palette.gold, onClick = onRingPhone)
-                                PillChip(label = strings.honorConnectShortcut, icon = Icons.Rounded.CastConnected, onClick = onOpenHonorConnect)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun FullFileExplorerOverlay(
-    initialPhoneTab: Boolean,
     localPath: String,
-    localFiles: List<RemoteFileItem>,
-    phonePath: String,
-    phoneParentPath: String?,
-    phoneFiles: List<RemoteFileItem>,
-    phoneConnected: Boolean,
+    localFiles: List<LocalFileItem>,
     hasLocalFilesAccess: Boolean,
     onNavigateLocal: (String) -> Unit,
-    onNavigatePhone: (String) -> Unit,
-    onOpenLocalFile: (RemoteFileItem) -> Unit,
-    onSendLocalToPhone: (RemoteFileItem) -> Unit,
-    onDownloadPhoneFile: (RemoteFileItem, Boolean) -> Unit,
+    onOpenLocalFile: (LocalFileItem) -> Unit,
     onGrantFilesAccess: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val palette = LocalSakeenaPalette.current
     val strings = LocalStrings.current
-    var showPhone by remember(initialPhoneTab) { mutableStateOf(initialPhoneTab) }
+    var filterQuery by remember { mutableStateOf("") }
+
+    val filtered = remember(localFiles, filterQuery) {
+        if (filterQuery.isBlank()) localFiles
+        else localFiles.filter { it.name.contains(filterQuery, ignoreCase = true) }
+    }
 
     OverlayShell(
-        title = strings.unifiedFilesTitle,
+        title = strings.tabletFilesTitle,
         icon = Icons.Rounded.Folder,
-        onDismiss = onDismiss,
-        headerExtra = {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PillChip(label = strings.tabletStorage, selected = !showPhone, onClick = { showPhone = false })
-                PillChip(
-                    label = strings.phoneStorage,
-                    selected = showPhone,
-                    tint = palette.gold,
-                    onClick = {
-                        showPhone = true
-                        if (phoneConnected) onNavigatePhone(phonePath.ifBlank { "@downloads" })
-                    }
-                )
-            }
-        }
+        onDismiss = onDismiss
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -561,89 +191,70 @@ fun FullFileExplorerOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!showPhone) {
-                    val parent = File(localPath).parentFile?.absolutePath
-                    if (parent != null) {
-                        PillChip(label = strings.backFolder, icon = Icons.AutoMirrored.Rounded.ArrowBack, onClick = { onNavigateLocal(parent) })
-                    }
-                } else if (phoneParentPath != null) {
-                    PillChip(label = strings.backFolder, icon = Icons.AutoMirrored.Rounded.ArrowBack, onClick = { onNavigatePhone(phoneParentPath) })
+                val parent = File(localPath).parentFile?.absolutePath
+                if (parent != null) {
+                    PillChip(label = strings.backFolder, icon = Icons.AutoMirrored.Rounded.ArrowBack, onClick = { onNavigateLocal(parent) })
                 }
-
                 listOf(
                     "@downloads" to strings.downloads,
                     "@documents" to strings.documents,
                     "@pictures" to strings.pictures,
+                    "@movies" to strings.movies,
                     "@root" to strings.allFiles
                 ).forEach { (shortcut, label) ->
-                    PillChip(
-                        label = label,
-                        onClick = {
-                            if (!showPhone) onNavigateLocal(shortcut) else onNavigatePhone(shortcut)
-                        }
-                    )
+                    PillChip(label = label, onClick = { onNavigateLocal(shortcut) })
                 }
             }
 
+            OutlinedTextField(
+                value = filterQuery,
+                onValueChange = { filterQuery = it },
+                placeholder = { Text(strings.searchEverything, style = MaterialTheme.typography.bodySmall) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = palette.accent) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Text(
-                text = if (!showPhone) localPath else "/$phonePath",
+                text = localPath,
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
-            if (!showPhone && !hasLocalFilesAccess) {
-                Button(onClick = onGrantFilesAccess) {
-                    Text(strings.grantFilesAccess)
-                }
-            } else if (showPhone && !phoneConnected) {
+            if (!hasLocalFilesAccess) {
+                Button(onClick = onGrantFilesAccess) { Text(strings.grantFilesAccess) }
+            } else if (filtered.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(strings.pairPhone, color = palette.gold)
+                    Text(strings.folderEmpty, color = palette.textMuted)
                 }
             } else {
-                val list = if (!showPhone) localFiles else phoneFiles
-                if (list.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(strings.folderEmpty, color = palette.textMuted)
-                    }
-                } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(list, key = { it.path }) { item ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(palette.cardBgElevated)
-                                    .clickable {
-                                        if (item.isDirectory) {
-                                            if (!showPhone) onNavigateLocal(item.path) else onNavigatePhone(item.path)
-                                        } else {
-                                            if (!showPhone) onOpenLocalFile(item) else onDownloadPhoneFile(item, true)
-                                        }
-                                    }
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = fileIconFor(item),
-                                    contentDescription = null,
-                                    tint = if (item.isDirectory) palette.gold else palette.accent,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(item.name, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (!item.isDirectory) {
-                                        Text(SystemIntegration.formatFileSize(item.sizeBytes), style = MaterialTheme.typography.labelSmall, color = palette.textMuted)
-                                    }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(filtered, key = { it.path }) { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(palette.cardBgElevated)
+                                .clickable {
+                                    if (item.isDirectory) onNavigateLocal(item.path) else onOpenLocalFile(item)
                                 }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = fileIconFor(item),
+                                contentDescription = null,
+                                tint = if (item.isDirectory) palette.gold else palette.accent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(item.name, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (!item.isDirectory) {
-                                    if (!showPhone && phoneConnected) {
-                                        PillChip(label = strings.sendToPhone, icon = Icons.Rounded.Upload, tint = palette.gold, onClick = { onSendLocalToPhone(item) })
-                                    } else if (showPhone) {
-                                        PillChip(label = strings.downloadToTablet, icon = Icons.Rounded.Download, selected = true, onClick = { onDownloadPhoneFile(item, true) })
-                                    }
+                                    Text(SystemIntegration.formatFileSize(item.sizeBytes), style = MaterialTheme.typography.labelSmall, color = palette.textMuted)
                                 }
                             }
                         }
@@ -793,12 +404,15 @@ fun AppDrawerOverlay(
 fun SettingsOverlay(
     prefs: LauncherPreferences,
     onSelectTheme: (ThemePreset) -> Unit,
+    onSelectAccent: (AccentOverride) -> Unit,
+    onSelectWallpaper: (WallpaperPreset) -> Unit,
+    onPickGalleryWallpaper: () -> Unit,
+    onChangeWallpaperDim: (Float) -> Unit,
+    onChangeCardOpacity: (Float) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectCity: (String) -> Unit,
-    onToggleWallpaper: (Boolean) -> Unit,
     onSelectDhikrInterval: (Int) -> Unit,
     onOpenDefaultLauncher: () -> Unit,
-    onSwitchToPhoneBridge: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val palette = LocalSakeenaPalette.current
@@ -808,15 +422,25 @@ fun SettingsOverlay(
     OverlayShell(
         title = strings.settingsTitle,
         icon = Icons.Rounded.Settings,
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        headerExtra = {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.accentSoft)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(strings.versionTag, style = MaterialTheme.typography.labelSmall, color = palette.accent, fontWeight = FontWeight.SemiBold)
+            }
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Theme presets
+            // === 1. 10 CALM COLOR THEMES ===
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeader(title = strings.themeSection, icon = Icons.Rounded.Palette)
                 Row(
@@ -825,21 +449,16 @@ fun SettingsOverlay(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    listOf(
-                        ThemePreset.DARK_GLASS to strings.themeDarkGlass,
-                        ThemePreset.CALM_LIGHT to strings.themeCalmLight,
-                        ThemePreset.PURE_BLACK to strings.themePureBlack,
-                        ThemePreset.EMERALD_MIST to strings.themeEmeraldMist
-                    ).forEach { (preset, name) ->
+                    ThemePreset.entries.forEach { preset ->
                         val p = paletteFor(preset)
                         val selected = prefs.theme == preset
                         Column(
                             modifier = Modifier
-                                .width(136.dp)
+                                .width(134.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(p.bgBottom)
                                 .border(
-                                    width = if (selected) 2.dp else 1.dp,
+                                    width = if (selected) 2.5.dp else 1.dp,
                                     color = if (selected) palette.accent else p.cardBorder,
                                     shape = RoundedCornerShape(18.dp)
                                 )
@@ -847,27 +466,242 @@ fun SettingsOverlay(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(p.accent))
-                                Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(p.gold))
-                                Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(p.cardBgElevated))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(p.accent))
+                                    Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(p.gold))
+                                    Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(p.cardBgElevated))
+                                }
+                                if (selected) {
+                                    Icon(Icons.Rounded.Check, null, tint = p.accent, modifier = Modifier.size(16.dp))
+                                }
                             }
-                            Text(name, style = MaterialTheme.typography.labelMedium, color = p.textPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = strings.themeName(preset),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = p.textPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
             }
 
-            // Language
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionHeader(title = strings.languageSection, icon = Icons.Rounded.Language)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillChip(label = "العربية (RTL)", selected = prefs.language == AppLanguage.AR, onClick = { onSelectLanguage(AppLanguage.AR) })
-                    PillChip(label = "English (LTR)", selected = prefs.language == AppLanguage.EN, onClick = { onSelectLanguage(AppLanguage.EN) })
+            // === 2. CUSTOM ACCENT COLOR SWATCHES ===
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader(title = strings.accentSection, icon = Icons.Rounded.ColorLens, iconTint = palette.accent)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AccentOverride.entries.forEach { acc ->
+                        val selected = prefs.accentOverride == acc
+                        val swatchColor = accentColorFor(acc, palette.isDark) ?: paletteFor(prefs.theme).accent
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (selected) swatchColor.copy(alpha = 0.22f) else palette.cardBgElevated)
+                                .border(
+                                    width = if (selected) 1.8.dp else 1.dp,
+                                    color = if (selected) swatchColor else palette.cardBorder,
+                                    shape = RoundedCornerShape(999.dp)
+                                )
+                                .clickable { onSelectAccent(acc) }
+                                .padding(horizontal = 11.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(15.dp)
+                                    .clip(CircleShape)
+                                    .background(swatchColor)
+                            )
+                            Text(
+                                text = strings.accentName(acc),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) palette.textPrimary else palette.textSecondary,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
                 }
             }
 
-            // Prayer City
+            // === 3. WALLPAPER GALLERY + CUSTOM PHOTO + GLASS SLIDERS ===
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader(
+                    title = strings.wallpaperSection,
+                    icon = Icons.Rounded.Wallpaper,
+                    iconTint = palette.gold,
+                    trailing = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PillChip(
+                                label = strings.pickFromGallery,
+                                icon = Icons.Rounded.AddPhotoAlternate,
+                                selected = prefs.wallpaperPreset == WallpaperPreset.CUSTOM_PHOTO,
+                                tint = palette.gold,
+                                onClick = onPickGalleryWallpaper
+                            )
+                            PillChip(
+                                label = strings.wallpaperName(WallpaperPreset.SYSTEM_WALLPAPER),
+                                icon = Icons.Rounded.Image,
+                                selected = prefs.wallpaperPreset == WallpaperPreset.SYSTEM_WALLPAPER,
+                                onClick = { onSelectWallpaper(WallpaperPreset.SYSTEM_WALLPAPER) }
+                            )
+                        }
+                    }
+                )
+
+                val builtInWallpapers = listOf(
+                    WallpaperPreset.AURORA_DAWN,
+                    WallpaperPreset.CALM_DUNES,
+                    WallpaperPreset.MISTY_PEAKS,
+                    WallpaperPreset.ISLAMIC_GEOMETRIC,
+                    WallpaperPreset.STARRY_NIGHT,
+                    WallpaperPreset.OCEAN_SILK,
+                    WallpaperPreset.BOTANICAL_LIGHT,
+                    WallpaperPreset.THEME_GRADIENT
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    builtInWallpapers.forEach { wp ->
+                        val selected = prefs.wallpaperPreset == wp
+                        Column(
+                            modifier = Modifier
+                                .width(142.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) palette.accent else palette.cardBorder,
+                                    shape = RoundedCornerShape(18.dp)
+                                )
+                                .clickable { onSelectWallpaper(wp) }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(78.dp)
+                            ) {
+                                ProceduralWallpaperCanvas(wp, palette, Modifier.fillMaxSize())
+                                if (selected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(6.dp)
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(palette.accent),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Rounded.Check, null, tint = Color(0xFF04201C), modifier = Modifier.size(14.dp))
+                                    }
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(palette.cardBgElevated)
+                                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = strings.wallpaperName(wp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textPrimary,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Dimming & Card Opacity Sliders
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(palette.cardBgElevated)
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(strings.wallpaperDimLabel, style = MaterialTheme.typography.labelMedium, color = palette.textPrimary)
+                            Text("${(prefs.wallpaperDim * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = palette.accent)
+                        }
+                        Slider(
+                            value = prefs.wallpaperDim,
+                            onValueChange = onChangeWallpaperDim,
+                            valueRange = 0f..0.75f,
+                            colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent)
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(palette.cardBgElevated)
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(strings.cardOpacityLabel, style = MaterialTheme.typography.labelMedium, color = palette.textPrimary)
+                            Text("${(prefs.cardOpacity * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = palette.gold)
+                        }
+                        Slider(
+                            value = prefs.cardOpacity,
+                            onValueChange = onChangeCardOpacity,
+                            valueRange = 0.42f..0.96f,
+                            colors = SliderDefaults.colors(thumbColor = palette.gold, activeTrackColor = palette.gold)
+                        )
+                    }
+                }
+            }
+
+            // === 4. LANGUAGE & PRAYER CITY ===
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader(title = strings.languageSection, icon = Icons.Rounded.Language)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PillChip(label = "العربية (RTL)", selected = prefs.language == AppLanguage.AR, onClick = { onSelectLanguage(AppLanguage.AR) })
+                        PillChip(label = "English (LTR)", selected = prefs.language == AppLanguage.EN, onClick = { onSelectLanguage(AppLanguage.EN) })
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(strings.dhikrInterval, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(1, 2, 5, 10, 15).forEach { mins ->
+                            PillChip(
+                                label = "$mins ${strings.everyMinutes}",
+                                selected = prefs.wellness.dhikrIntervalMinutes == mins,
+                                onClick = { onSelectDhikrInterval(mins) }
+                            )
+                        }
+                    }
+                }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader(title = strings.citySection, icon = Icons.Rounded.LocationCity, iconTint = palette.gold)
                 Row(
@@ -887,54 +721,29 @@ fun SettingsOverlay(
                 }
             }
 
-            // Dhikr refresh interval
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(strings.dhikrInterval, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(1, 2, 5, 10, 15).forEach { mins ->
-                        PillChip(
-                            label = "$mins ${strings.everyMinutes}",
-                            selected = prefs.wellness.dhikrIntervalMinutes == mins,
-                            onClick = { onSelectDhikrInterval(mins) }
-                        )
-                    }
-                }
-            }
-
-            // Wallpaper & Launcher System actions
+            // === 5. SET DEFAULT LAUNCHER ===
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeader(title = strings.launcherSetupSection, icon = Icons.Rounded.Home)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(palette.cardBgElevated)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(strings.useSystemWallpaper, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary, modifier = Modifier.weight(1f))
-                    Switch(checked = prefs.useSystemWallpaper, onCheckedChange = onToggleWallpaper)
-                }
-
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         onClick = onOpenDefaultLauncher,
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color(0xFF04201C)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = palette.accent,
+                            contentColor = if (palette.isDark) Color(0xFF04201C) else Color.White
+                        ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(strings.setAsDefaultLauncher, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
-                        onClick = {
-                            onSwitchToPhoneBridge()
-                            onDismiss()
-                        },
+                        onClick = onPickGalleryWallpaper,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(strings.switchDeviceMode)
+                        Icon(Icons.Rounded.AddPhotoAlternate, null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(strings.pickFromGallery)
                     }
                 }
             }

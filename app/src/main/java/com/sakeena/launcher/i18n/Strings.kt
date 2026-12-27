@@ -1,25 +1,20 @@
 package com.sakeena.launcher.i18n
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.sakeena.launcher.data.AccentOverride
+import com.sakeena.launcher.data.ThemePreset
+import com.sakeena.launcher.data.WallpaperPreset
 
 data class SakeenaStrings(
     val appTitle: String,
-    val appSubtitle: String,
-    // Onboarding / Mode selection
-    val chooseDeviceRole: String,
-    val chooseDeviceDesc: String,
-    val tabletModeTitle: String,
-    val tabletModeDesc: String,
-    val phoneModeTitle: String,
-    val phoneModeDesc: String,
-    val continueBtn: String,
-    // Top bar & Island
+    val versionTag: String,
+    // Living Island
     val islandName: String,
     val nextPrayer: String,
     val inTime: String,
     val prayersAndAdhkar: String,
     val companionAndWellness: String,
-    val mediaAndPhone: String,
+    val mediaAndAppearance: String,
     val tasbihCounter: String,
     val reset: String,
     val morningAdhkar: String,
@@ -34,46 +29,22 @@ data class SakeenaStrings(
     val focusSessionsToday: String,
     val mediaControls: String,
     val tabletAudio: String,
-    val phoneAudio: String,
-    // Phone Hub (Honor 60 Bridge)
-    val phoneHubTitle: String,
-    val connected: String,
-    val disconnected: String,
-    val connecting: String,
-    val pairPhone: String,
-    val discoveredDevices: String,
-    val manualConnect: String,
-    val phoneIp: String,
-    val pairingPin: String,
-    val connectBtn: String,
-    val disconnectBtn: String,
-    val pasteFromPhone: String,
-    val sendClipboardToPhone: String,
-    val phoneFiles: String,
-    val phoneNotifications: String,
-    val phoneApps: String,
-    val ringPhone: String,
-    val honorConnectShortcut: String,
-    val openLinkOnPhone: String,
-    val enterUrlHint: String,
-    val sendBtn: String,
-    val noNotifications: String,
-    val copyCode: String,
-    val dismiss: String,
-    val refresh: String,
-    // Unified File Explorer
-    val unifiedFilesTitle: String,
-    val tabletStorage: String,
-    val phoneStorage: String,
+    val quickThemes: String,
+    val quickWallpapers: String,
+    // Serenity Hub Card (replaces Phone Hub cleanly on Tablet!)
+    val serenityHubTitle: String,
+    val quickAppsLabel: String,
+    val openAllApps: String,
+    val prayerTimesToday: String,
+    // Tablet File Explorer
+    val tabletFilesTitle: String,
     val downloads: String,
     val documents: String,
     val pictures: String,
+    val movies: String,
     val allFiles: String,
     val grantFilesAccess: String,
     val grantFilesDesc: String,
-    val openFile: String,
-    val downloadToTablet: String,
-    val sendToPhone: String,
     val folderEmpty: String,
     val backFolder: String,
     val fullExplorer: String,
@@ -91,10 +62,9 @@ data class SakeenaStrings(
     val notesAndScheduleTitle: String,
     val quickNotes: String,
     val todaySchedule: String,
-    val addNoteTitle: String,
     val addNoteBody: String,
     val saveNote: String,
-    val sendNoteToPhone: String,
+    val copyNote: String,
     val addScheduleHint: String,
     val timeHint: String,
     val grantCalendarAccess: String,
@@ -102,60 +72,120 @@ data class SakeenaStrings(
     // App Drawer & Dock & Search
     val allApps: String,
     val searchEverything: String,
-    val pinnedApps: String,
     val pinToDock: String,
     val unpinFromDock: String,
     val appInfo: String,
     val noAppsFound: String,
-    // Settings
+    // Settings, Themes & Wallpapers
     val settingsTitle: String,
     val themeSection: String,
-    val themeDarkGlass: String,
-    val themeCalmLight: String,
-    val themePureBlack: String,
-    val themeEmeraldMist: String,
+    val accentSection: String,
+    val wallpaperSection: String,
+    val pickFromGallery: String,
+    val wallpaperDimLabel: String,
+    val cardOpacityLabel: String,
     val languageSection: String,
     val citySection: String,
     val launcherSetupSection: String,
     val setAsDefaultLauncher: String,
-    val switchDeviceMode: String,
-    val useSystemWallpaper: String,
     val dhikrInterval: String,
     val everyMinutes: String,
     val close: String,
-    // Phone Bridge Screen (Honor 60 Mode)
-    val bridgeActive: String,
-    val bridgeStopped: String,
-    val startBridge: String,
-    val stopBridge: String,
-    val bridgeInstructions: String,
-    val grantNotifAccess: String,
-    val notifAccessGranted: String,
-    val storageAccessGranted: String,
-    val quickSendClipboard: String,
-    val clipboardHint: String,
     val copiedToast: String,
-    val sentToast: String,
-    val downloadedToast: String,
-    val ringSentToast: String
-)
+    val wallpaperUpdatedToast: String
+) {
+    fun themeName(preset: ThemePreset): String = if (this === ArabicStrings) {
+        when (preset) {
+            ThemePreset.DARK_GLASS -> "زجاجي داكن"
+            ThemePreset.CALM_LIGHT -> "فاتح هادئ"
+            ThemePreset.PURE_BLACK -> "أسود نقي"
+            ThemePreset.EMERALD_MIST -> "زمردي هادئ"
+            ThemePreset.WARM_SAND -> "رملي دافئ"
+            ThemePreset.MIDNIGHT_LAVENDER -> "لافندر ليلي"
+            ThemePreset.OCEAN_DUSK -> "أزرق محيطي"
+            ThemePreset.SOFT_SAKURA -> "ساكورا ناعمة"
+            ThemePreset.AMBER_COFFEE -> "قهوة كهرمانية"
+            ThemePreset.SAGE_PAPER -> "أخضر زيتوني"
+        }
+    } else {
+        when (preset) {
+            ThemePreset.DARK_GLASS -> "Dark Glass"
+            ThemePreset.CALM_LIGHT -> "Calm Light"
+            ThemePreset.PURE_BLACK -> "Pure Black"
+            ThemePreset.EMERALD_MIST -> "Emerald Mist"
+            ThemePreset.WARM_SAND -> "Warm Sand"
+            ThemePreset.MIDNIGHT_LAVENDER -> "Midnight Lavender"
+            ThemePreset.OCEAN_DUSK -> "Ocean Dusk"
+            ThemePreset.SOFT_SAKURA -> "Soft Sakura"
+            ThemePreset.AMBER_COFFEE -> "Amber Coffee"
+            ThemePreset.SAGE_PAPER -> "Sage Paper"
+        }
+    }
+
+    fun accentName(override: AccentOverride): String = if (this === ArabicStrings) {
+        when (override) {
+            AccentOverride.THEME_DEFAULT -> "تلقائي"
+            AccentOverride.TEAL -> "فيروزي"
+            AccentOverride.GOLD -> "ذهبي"
+            AccentOverride.SKY -> "سماوي"
+            AccentOverride.LAVENDER -> "بنفسجي"
+            AccentOverride.ROSE -> "وردي"
+            AccentOverride.EMERALD -> "زمردي"
+            AccentOverride.CORAL -> "مرجاني"
+            AccentOverride.INDIGO -> "نيلي"
+        }
+    } else {
+        when (override) {
+            AccentOverride.THEME_DEFAULT -> "Auto"
+            AccentOverride.TEAL -> "Teal"
+            AccentOverride.GOLD -> "Gold"
+            AccentOverride.SKY -> "Sky"
+            AccentOverride.LAVENDER -> "Lavender"
+            AccentOverride.ROSE -> "Rose"
+            AccentOverride.EMERALD -> "Emerald"
+            AccentOverride.CORAL -> "Coral"
+            AccentOverride.INDIGO -> "Indigo"
+        }
+    }
+
+    fun wallpaperName(preset: WallpaperPreset): String = if (this === ArabicStrings) {
+        when (preset) {
+            WallpaperPreset.THEME_GRADIENT -> "تدرج الثيم"
+            WallpaperPreset.AURORA_DAWN -> "شفق الفجر"
+            WallpaperPreset.CALM_DUNES -> "كثبان السكينة"
+            WallpaperPreset.MISTY_PEAKS -> "قمم الضباب"
+            WallpaperPreset.ISLAMIC_GEOMETRIC -> "زخرفة هادئة"
+            WallpaperPreset.STARRY_NIGHT -> "ليلة النجوم"
+            WallpaperPreset.OCEAN_SILK -> "تموجات المحيط"
+            WallpaperPreset.BOTANICAL_LIGHT -> "أضواء ناعمة"
+            WallpaperPreset.CUSTOM_PHOTO -> "صورة من المعرض"
+            WallpaperPreset.SYSTEM_WALLPAPER -> "خلفية النظام"
+        }
+    } else {
+        when (preset) {
+            WallpaperPreset.THEME_GRADIENT -> "Theme Gradient"
+            WallpaperPreset.AURORA_DAWN -> "Aurora Dawn"
+            WallpaperPreset.CALM_DUNES -> "Calm Dunes"
+            WallpaperPreset.MISTY_PEAKS -> "Misty Peaks"
+            WallpaperPreset.ISLAMIC_GEOMETRIC -> "Geometric Star"
+            WallpaperPreset.STARRY_NIGHT -> "Starry Night"
+            WallpaperPreset.OCEAN_SILK -> "Ocean Silk"
+            WallpaperPreset.BOTANICAL_LIGHT -> "Soft Bokeh"
+            WallpaperPreset.CUSTOM_PHOTO -> "Gallery Photo"
+            WallpaperPreset.SYSTEM_WALLPAPER -> "System Wallpaper"
+        }
+    }
+}
 
 val ArabicStrings = SakeenaStrings(
     appTitle = "سكينة",
-    appSubtitle = "لانشر إنتاجية هادئ وجسر ذكي لهاتفك Honor 60",
-    chooseDeviceRole = "اختر وضع هذا الجهاز",
-    chooseDeviceDesc = "نفس التطبيق يعمل كلانشر هادئ على Honor Pad X9، وكجسر خفيف على Honor 60 لربط الملفات والإشعارات والحافظة.",
-    tabletModeTitle = "وضع التابلت (لانشر Honor Pad X9)",
-    tabletModeDesc = "واجهة إنتاجية هادئة، جزيرة سكينة العلوية للأذكار والصلاة، مدير ملفات موحّد، وبوابة التحكم في تليفونك.",
-    phoneModeTitle = "وضع التليفون (جسر Honor 60)",
-    phoneModeDesc = "خدمة خفيفة في الخلفية تشارك الملفات والإشعارات والحافظة مع التابلت عبر الواي فاي المحلي بدون تغيير لانشر التليفون.",
-    continueBtn = "ابدأ الآن",
+    versionTag = "إصدار التابلت 2.0",
     islandName = "جزيرة سكينة",
     nextPrayer = "الصلاة القادمة",
     inTime = "بعد",
     prayersAndAdhkar = "الصلاة والأذكار",
     companionAndWellness = "الرفيق والتركيز",
-    mediaAndPhone = "الميديا والتليفون",
+    mediaAndAppearance = "المظهر والميديا",
     tasbihCounter = "عداد التسبيح",
     reset = "تصفير",
     morningAdhkar = "الصباح",
@@ -169,45 +199,21 @@ val ArabicStrings = SakeenaStrings(
     eyeRestDesc = "تنبيه هادئ كل 20 دقيقة لإراحة نظرك أثناء القراءة",
     focusSessionsToday = "جلسات التركيز اليوم",
     mediaControls = "التحكم في الصوت والميديا",
-    tabletAudio = "صوت التابلت",
-    phoneAudio = "صوت Honor 60",
-    phoneHubTitle = "بوابة Honor 60",
-    connected = "متصل",
-    disconnected = "غير متصل",
-    connecting = "جارٍ الاتصال…",
-    pairPhone = "ربط التليفون",
-    discoveredDevices = "أجهزة Honor القريبة على الشبكة",
-    manualConnect = "اتصال يدوي بالـ IP والرمز",
-    phoneIp = "عنوان IP للتليفون",
-    pairingPin = "رمز الربط (6 أرقام)",
-    connectBtn = "اتصال الآن",
-    disconnectBtn = "فصل الاتصال",
-    pasteFromPhone = "جلب من التليفون",
-    sendClipboardToPhone = "إرسال للتليفون",
-    phoneFiles = "ملفات التليفون",
-    phoneNotifications = "إشعارات التليفون",
-    phoneApps = "تطبيقات التليفون",
-    ringPhone = "رن التليفون",
-    honorConnectShortcut = "Honor Connect",
-    openLinkOnPhone = "فتح رابط على التليفون",
-    enterUrlHint = "https://... الصق الرابط هنا",
-    sendBtn = "إرسال",
-    noNotifications = "لا توجد إشعارات جديدة من التليفون",
-    copyCode = "نسخ الرمز",
-    dismiss = "تجاهل",
-    refresh = "تحديث",
-    unifiedFilesTitle = "مدير الملفات الموحّد",
-    tabletStorage = "تابلت Pad X9",
-    phoneStorage = "تليفون Honor 60",
+    tabletAudio = "مشغّل صوت التابلت",
+    quickThemes = "تبديل سريع للثيم",
+    quickWallpapers = "تبديل الخلفية",
+    serenityHubTitle = "لوحة السكينة والوصول السريع",
+    quickAppsLabel = "تطبيقاتك المفضلة",
+    openAllApps = "كل التطبيقات",
+    prayerTimesToday = "مواقيت اليوم",
+    tabletFilesTitle = "ملفات التابلت السريعة",
     downloads = "التحميلات",
     documents = "المستندات",
     pictures = "الصور",
+    movies = "الفيديو",
     allFiles = "الرئيسية",
     grantFilesAccess = "السماح بالوصول للملفات",
     grantFilesDesc = "لفتح وتصفح ملفات PDF والمستندات والتحميلات بسلاسة",
-    openFile = "فتح",
-    downloadToTablet = "تحميل للتابلت",
-    sendToPhone = "إرسال لـ Honor 60",
     folderEmpty = "المجلد فارغ",
     backFolder = "للخلف",
     fullExplorer = "توسيع",
@@ -223,68 +229,46 @@ val ArabicStrings = SakeenaStrings(
     notesAndScheduleTitle = "الملاحظات وجدول اليوم",
     quickNotes = "ملاحظات سريعة",
     todaySchedule = "جدول اليوم",
-    addNoteTitle = "عنوان الملاحظة…",
     addNoteBody = "اكتب فكرتك أو ملخصك السريع هنا…",
     saveNote = "حفظ",
-    sendNoteToPhone = "نسخ للتليفون",
+    copyNote = "نسخ الملاحظة",
     addScheduleHint = "موعد أو جلسة مذاكرة…",
     timeHint = "16:30",
     grantCalendarAccess = "ربط تقويم الجهاز",
     noScheduleYet = "لا توجد مواعيد مسجلة لليوم",
     allApps = "كل التطبيقات",
     searchEverything = "ابحث في التطبيقات، المهام، الملاحظات…",
-    pinnedApps = "مثبّت في الشريط",
     pinToDock = "تثبيت في الشريط",
     unpinFromDock = "إزالة من الشريط",
     appInfo = "معلومات التطبيق",
     noAppsFound = "لا توجد نتائج مطابقة",
-    settingsTitle = "إعدادات سكينة",
-    themeSection = "المظهر والألوان الهادئة",
-    themeDarkGlass = "زجاجي داكن",
-    themeCalmLight = "فاتح هادئ",
-    themePureBlack = "أسود نقي",
-    themeEmeraldMist = "زمردي هادئ",
+    settingsTitle = "تخصيص وإعدادات سكينة",
+    themeSection = "الثيمات والألوان الهادئة (10 مظاهر)",
+    accentSection = "لون التمييز المخصص",
+    wallpaperSection = "الخلفية وشفافية الزجاج",
+    pickFromGallery = "اختيار صورة من معرض التابلت",
+    wallpaperDimLabel = "تعتيم الخلفية لوضوح النص",
+    cardOpacityLabel = "شفافية البطاقات الزجاجية",
     languageSection = "اللغة واتجاه الواجهة",
     citySection = "المدينة لمواقيت الصلاة (بدون إنترنت)",
-    launcherSetupSection = "إعدادات اللانشر والجهاز",
+    launcherSetupSection = "إعدادات اللانشر",
     setAsDefaultLauncher = "تعيين سكينة كلانشر افتراضي للتابلت",
-    switchDeviceMode = "التبديل لوضع جسر التليفون (Honor 60)",
-    useSystemWallpaper = "إظهار خلفية التابلت أسفل الواجهة الزجاجية",
     dhikrInterval = "تكرار تحديث الأذكار الهادئة",
     everyMinutes = "دقائق",
     close = "إغلاق",
-    bridgeActive = "جسر Honor 60 يعمل الآن",
-    bridgeStopped = "الجسر متوقف",
-    startBridge = "تشغيل الجسر",
-    stopBridge = "إيقاف الجسر",
-    bridgeInstructions = "تأكد إن التليفون والتابلت على نفس شبكة الواي فاي (أو هوتسبوت التليفون)، وافتح بوابة Honor 60 على التابلت للاتصال الفوري.",
-    grantNotifAccess = "تفعيل قراءة الإشعارات",
-    notifAccessGranted = "إذن الإشعارات مفعّل",
-    storageAccessGranted = "إذن الملفات مفعّل",
-    quickSendClipboard = "تحديث حافظة الجسر الآن",
-    clipboardHint = "اكتب أو الصق نصًا لإتاحته فورًا على التابلت…",
     copiedToast = "تم النسخ للحافظة",
-    sentToast = "تم الإرسال إلى Honor 60 بنجاح",
-    downloadedToast = "تم حفظ الملف في التحميلات",
-    ringSentToast = "تم إرسال إشارة رنين إلى Honor 60"
+    wallpaperUpdatedToast = "تم تغيير الخلفية بنجاح"
 )
 
 val EnglishStrings = SakeenaStrings(
     appTitle = "Sakeena",
-    appSubtitle = "Calm productivity tablet launcher & Honor 60 smart bridge",
-    chooseDeviceRole = "Choose This Device's Role",
-    chooseDeviceDesc = "One lightweight app: run as your calm Launcher on Honor Pad X9, or as a silent Bridge on Honor 60 for files, notifications & clipboard sync.",
-    tabletModeTitle = "Tablet Mode (Honor Pad X9 Launcher)",
-    tabletModeDesc = "Calm productivity workspace, Living Island for prayers & adhkar, unified file manager, and Honor 60 Phone Hub.",
-    phoneModeTitle = "Phone Mode (Honor 60 Bridge)",
-    phoneModeDesc = "Lightweight background bridge sharing files, notifications, and clipboard over local Wi-Fi without changing your phone launcher.",
-    continueBtn = "Get Started",
+    versionTag = "Tablet Edition 2.0",
     islandName = "Sakeena Island",
     nextPrayer = "Next Prayer",
     inTime = "in",
     prayersAndAdhkar = "Prayers & Adhkar",
     companionAndWellness = "Companion & Focus",
-    mediaAndPhone = "Media & Phone",
+    mediaAndAppearance = "Look & Media",
     tasbihCounter = "Tasbih Counter",
     reset = "Reset",
     morningAdhkar = "Morning",
@@ -298,45 +282,21 @@ val EnglishStrings = SakeenaStrings(
     eyeRestDesc = "Gentle reminder every 20 minutes to rest your eyes",
     focusSessionsToday = "Focus Sessions Today",
     mediaControls = "Media Controls",
-    tabletAudio = "Tablet Media",
-    phoneAudio = "Honor 60 Media",
-    phoneHubTitle = "Honor 60 Hub",
-    connected = "Connected",
-    disconnected = "Offline",
-    connecting = "Connecting…",
-    pairPhone = "Pair Phone",
-    discoveredDevices = "Nearby Honor Devices on Wi-Fi",
-    manualConnect = "Manual IP & PIN Connection",
-    phoneIp = "Phone IP Address",
-    pairingPin = "6-Digit Pairing PIN",
-    connectBtn = "Connect",
-    disconnectBtn = "Disconnect",
-    pasteFromPhone = "Pull Clipboard",
-    sendClipboardToPhone = "Push Clipboard",
-    phoneFiles = "Phone Files",
-    phoneNotifications = "Notifications",
-    phoneApps = "Phone Apps",
-    ringPhone = "Ring Phone",
-    honorConnectShortcut = "Honor Connect",
-    openLinkOnPhone = "Open URL on Phone",
-    enterUrlHint = "https://... paste link",
-    sendBtn = "Send",
-    noNotifications = "No active phone notifications",
-    copyCode = "Copy OTP",
-    dismiss = "Dismiss",
-    refresh = "Refresh",
-    unifiedFilesTitle = "Unified File Manager",
-    tabletStorage = "Pad X9 Tablet",
-    phoneStorage = "Honor 60 Phone",
+    tabletAudio = "Tablet Audio",
+    quickThemes = "Quick Theme",
+    quickWallpapers = "Wallpaper",
+    serenityHubTitle = "Daily Serenity & Quick Apps",
+    quickAppsLabel = "Favorite Apps",
+    openAllApps = "All Apps",
+    prayerTimesToday = "Today's Prayers",
+    tabletFilesTitle = "Tablet Quick Files",
     downloads = "Downloads",
     documents = "Documents",
     pictures = "Pictures",
+    movies = "Videos",
     allFiles = "Home",
     grantFilesAccess = "Grant File Access",
     grantFilesDesc = "Browse PDFs, documents, and downloads smoothly",
-    openFile = "Open",
-    downloadToTablet = "Save to Tablet",
-    sendToPhone = "Send to Honor 60",
     folderEmpty = "Folder is empty",
     backFolder = "Up",
     fullExplorer = "Expand",
@@ -352,50 +312,35 @@ val EnglishStrings = SakeenaStrings(
     notesAndScheduleTitle = "Quick Notes & Schedule",
     quickNotes = "Quick Notes",
     todaySchedule = "Today",
-    addNoteTitle = "Note title…",
     addNoteBody = "Write a quick thought or study note…",
     saveNote = "Save",
-    sendNoteToPhone = "Send to Phone",
+    copyNote = "Copy Note",
     addScheduleHint = "Study block or meeting…",
     timeHint = "16:30",
     grantCalendarAccess = "Sync Device Calendar",
     noScheduleYet = "No events scheduled for today",
     allApps = "All Apps",
     searchEverything = "Search apps, tasks, notes…",
-    pinnedApps = "Pinned to Dock",
     pinToDock = "Pin to Dock",
     unpinFromDock = "Unpin from Dock",
     appInfo = "App Info",
     noAppsFound = "No matching apps",
-    settingsTitle = "Sakeena Settings",
-    themeSection = "Calm Visual Themes",
-    themeDarkGlass = "Dark Glass",
-    themeCalmLight = "Calm Light",
-    themePureBlack = "Pure Black",
-    themeEmeraldMist = "Emerald Mist",
+    settingsTitle = "Sakeena Appearance & Settings",
+    themeSection = "Calm Color Themes (10 Palettes)",
+    accentSection = "Custom Accent Color",
+    wallpaperSection = "Wallpaper & Glass Style",
+    pickFromGallery = "Pick Photo from Tablet Gallery",
+    wallpaperDimLabel = "Wallpaper Dimming",
+    cardOpacityLabel = "Glass Card Opacity",
     languageSection = "Language & Layout",
     citySection = "Prayer Times City (Offline)",
-    launcherSetupSection = "Launcher & Device Mode",
+    launcherSetupSection = "Launcher Setup",
     setAsDefaultLauncher = "Set Sakeena as Default Tablet Launcher",
-    switchDeviceMode = "Switch to Phone Bridge Mode (Honor 60)",
-    useSystemWallpaper = "Show system wallpaper beneath frosted glass",
     dhikrInterval = "Gentle Dhikr refresh interval",
     everyMinutes = "min",
     close = "Close",
-    bridgeActive = "Honor 60 Bridge Running",
-    bridgeStopped = "Bridge Stopped",
-    startBridge = "Start Bridge",
-    stopBridge = "Stop Bridge",
-    bridgeInstructions = "Keep both devices on the same Wi-Fi (or Honor 60 Hotspot), then open Honor 60 Hub on your Honor Pad X9 to connect instantly.",
-    grantNotifAccess = "Enable Notification Access",
-    notifAccessGranted = "Notification Access Active",
-    storageAccessGranted = "Storage Access Active",
-    quickSendClipboard = "Update Bridge Clipboard",
-    clipboardHint = "Paste text here to share immediately with tablet…",
     copiedToast = "Copied to clipboard",
-    sentToast = "Sent to Honor 60",
-    downloadedToast = "Saved to Downloads",
-    ringSentToast = "Ring signal sent to Honor 60"
+    wallpaperUpdatedToast = "Wallpaper updated"
 )
 
 val LocalStrings = staticCompositionLocalOf { ArabicStrings }

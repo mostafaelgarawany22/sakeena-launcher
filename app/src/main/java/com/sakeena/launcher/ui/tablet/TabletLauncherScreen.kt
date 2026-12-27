@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +30,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,29 +38,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sakeena.launcher.data.AppLanguage
-import com.sakeena.launcher.data.AppMode
 import com.sakeena.launcher.i18n.LocalStrings
 import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import com.sakeena.launcher.system.SystemIntegration
 import com.sakeena.launcher.ui.SakeenaViewModel
 import com.sakeena.launcher.ui.components.AppIconTile
-import com.sakeena.launcher.ui.components.StatusDot
 import com.sakeena.launcher.ui.island.IslandStatusModel
 import com.sakeena.launcher.ui.island.LivingIslandBar
 import com.sakeena.launcher.ui.theme.LocalSakeenaPalette
+import com.sakeena.launcher.ui.wallpaper.SakeenaWallpaperBackground
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -69,9 +65,7 @@ import java.util.Locale
 
 enum class ActiveOverlay {
     NONE,
-    PHONE_HUB,
-    FILES_TABLET,
-    FILES_PHONE,
+    FILES,
     APP_DRAWER,
     SETTINGS
 }
@@ -83,6 +77,7 @@ fun TabletLauncherScreen(
     islandExpanded: Boolean,
     onChangeOverlay: (ActiveOverlay) -> Unit,
     onToggleIsland: () -> Unit,
+    onPickGalleryWallpaper: () -> Unit,
     onRequestCalendarPermission: () -> Unit
 ) {
     val context = LocalContext.current
@@ -95,14 +90,13 @@ fun TabletLauncherScreen(
     val customSchedule by vm.customSchedule.collectAsState()
     val calendarEvents by vm.calendarEvents.collectAsState()
     val installedApps by vm.installedApps.collectAsState()
+    val tabletBattery by vm.tabletBattery.collectAsState()
     val nowTime by vm.nowTime.collectAsState()
     val prayerSchedule by vm.prayerSchedule.collectAsState()
     val currentDhikr by vm.currentDhikr.collectAsState()
     val companionMood by vm.companionMood.collectAsState()
     val companionNote by vm.companionNote.collectAsState()
     val pomodoro by vm.pomodoro.collectAsState()
-    val phoneState by vm.phoneState.collectAsState()
-    val discovered by vm.discoveredBridges.collectAsState()
     val localPath by vm.localFilesPath.collectAsState()
     val localFiles by vm.localFiles.collectAsState()
     val hasFilesAccess by vm.hasFilesAccess.collectAsState()
@@ -139,42 +133,18 @@ fun TabletLauncherScreen(
         companionMessage = companionNote,
         pomodoroActive = pomodoro.isRunning,
         pomodoroLabel = pomoLabel,
-        phoneConnected = phoneState.connected,
-        phoneName = phoneState.deviceInfo?.model?.ifBlank { prefs.pairedPhone.deviceName } ?: prefs.pairedPhone.deviceName,
-        phoneBattery = phoneState.deviceInfo?.batteryPercent ?: 0,
-        phoneCharging = phoneState.deviceInfo?.isCharging ?: false,
-        phoneNotificationCount = phoneState.notifications.size,
-        mediaPlayingTitle = "",
+        tabletBatteryPercent = tabletBattery.percent,
+        tabletCharging = tabletBattery.charging,
         wellness = prefs.wellness
     )
 
-    val rootBackgroundModifier = if (prefs.useSystemWallpaper) {
-        Modifier
-            .fillMaxSize()
-            .background(palette.bgTop.copy(alpha = 0.58f))
-    } else {
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(listOf(palette.bgTop, palette.bgBottom))
-            )
-    }
-
-    Box(modifier = rootBackgroundModifier) {
-        // Subtle ambient calm glow orb top-center
-        if (!prefs.useSystemWallpaper) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(260.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(palette.bgGlow, Color.Transparent),
-                            radius = 720f
-                        )
-                    )
-            )
-        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        // === LIVE 2K WALLPAPER LAYER (Procedural / Gallery Photo / System Wallpaper) ===
+        SakeenaWallpaperBackground(
+            preset = prefs.wallpaperPreset,
+            customPhotoPath = prefs.customWallpaperPath,
+            dimAlpha = prefs.wallpaperDim
+        )
 
         Column(
             modifier = Modifier
@@ -193,22 +163,11 @@ fun TabletLauncherScreen(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        // Clock & Hijri/Gregorian Date
                         Column(modifier = Modifier.padding(top = 4.dp)) {
-                            Text(
-                                text = nowTime.format(clockFmt),
-                                style = MaterialTheme.typography.displaySmall,
-                                color = palette.textPrimary,
-                                fontSize = 30.sp
-                            )
-                            Text(
-                                text = "${LocalDate.now().format(gregorianFmt)} • $hijriDate",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textSecondary
-                            )
+                            Text(nowTime.format(clockFmt), style = MaterialTheme.typography.displaySmall, color = palette.textPrimary, fontSize = 30.sp)
+                            Text("${LocalDate.now().format(gregorianFmt)} • $hijriDate", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
                         }
 
-                        // Center Living Island (Nova-inspired)
                         LivingIslandBar(
                             status = islandModel,
                             language = prefs.language,
@@ -220,29 +179,23 @@ fun TabletLauncherScreen(
                             onDrinkWater = vm::drinkWater,
                             onToggleEyeRest = vm::toggleEyeRest,
                             onTabletMediaAction = { SystemIntegration.dispatchTabletMedia(context, it) },
-                            onPhoneMediaAction = vm::sendPhoneMedia,
-                            onOpenPhoneHub = { onChangeOverlay(ActiveOverlay.PHONE_HUB) }
+                            onCycleTheme = vm::cycleTheme,
+                            onCycleWallpaper = vm::cycleWallpaper,
+                            onOpenAppearanceSettings = { onChangeOverlay(ActiveOverlay.SETTINGS) }
                         )
 
-                        // Quick Utility Icons (Search, Theme Cycle, Settings)
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(top = 4.dp)
                         ) {
-                            TopCircleAction(Icons.Rounded.Search, strings.searchEverything) {
-                                onChangeOverlay(ActiveOverlay.APP_DRAWER)
-                            }
-                            TopCircleAction(Icons.Rounded.Palette, strings.themeSection) {
-                                vm.cycleTheme()
-                            }
-                            TopCircleAction(Icons.Rounded.Settings, strings.settingsTitle) {
-                                onChangeOverlay(ActiveOverlay.SETTINGS)
-                            }
+                            TopCircleAction(Icons.Rounded.Search, strings.searchEverything) { onChangeOverlay(ActiveOverlay.APP_DRAWER) }
+                            TopCircleAction(Icons.Rounded.Wallpaper, strings.quickWallpapers) { vm.cycleWallpaper() }
+                            TopCircleAction(Icons.Rounded.Palette, strings.themeSection) { vm.cycleTheme() }
+                            TopCircleAction(Icons.Rounded.Settings, strings.settingsTitle) { onChangeOverlay(ActiveOverlay.SETTINGS) }
                         }
                     }
                 } else {
-                    // Compact / Portrait top layout
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -259,6 +212,7 @@ fun TabletLauncherScreen(
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 TopCircleAction(Icons.Rounded.Search, strings.searchEverything) { onChangeOverlay(ActiveOverlay.APP_DRAWER) }
+                                TopCircleAction(Icons.Rounded.Wallpaper, strings.quickWallpapers) { vm.cycleWallpaper() }
                                 TopCircleAction(Icons.Rounded.Palette, strings.themeSection) { vm.cycleTheme() }
                                 TopCircleAction(Icons.Rounded.Settings, strings.settingsTitle) { onChangeOverlay(ActiveOverlay.SETTINGS) }
                             }
@@ -274,18 +228,18 @@ fun TabletLauncherScreen(
                             onDrinkWater = vm::drinkWater,
                             onToggleEyeRest = vm::toggleEyeRest,
                             onTabletMediaAction = { SystemIntegration.dispatchTabletMedia(context, it) },
-                            onPhoneMediaAction = vm::sendPhoneMedia,
-                            onOpenPhoneHub = { onChangeOverlay(ActiveOverlay.PHONE_HUB) }
+                            onCycleTheme = vm::cycleTheme,
+                            onCycleWallpaper = vm::cycleWallpaper,
+                            onOpenAppearanceSettings = { onChangeOverlay(ActiveOverlay.SETTINGS) }
                         )
                     }
                 }
             }
 
-            // === MAIN PRODUCTIVITY BENTO WORKSPACE ===
+            // === MAIN 2x2 TABLET PRODUCTIVITY WORKSPACE ===
             BoxWithConstraints(modifier = Modifier.weight(1f)) {
                 val twoColumns = maxWidth >= 780.dp
                 if (twoColumns) {
-                    // Ideal 2x2 Bento Grid for Honor Pad X9 11.5" 2K Landscape
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -297,19 +251,16 @@ fun TabletLauncherScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            QuickPhoneHubCard(
-                                phoneState = phoneState,
-                                phoneName = prefs.pairedPhone.deviceName,
-                                onOpenFullHub = { onChangeOverlay(ActiveOverlay.PHONE_HUB) },
-                                onPullClipboard = vm::pullClipboardFromPhone,
-                                onPushClipboard = { vm.pushClipboardToPhone(null) },
-                                onRingPhone = vm::ringPhone,
-                                onOpenPhoneFiles = { onChangeOverlay(ActiveOverlay.FILES_PHONE) },
-                                onOpenHonorConnect = { SystemIntegration.openHonorConnectShortcut(context) },
-                                onCopyOtp = {
-                                    vm.copyToTabletClipboard(it)
-                                    vm.showBanner("${strings.copiedToast}: $it")
-                                },
+                            SerenityHubCard(
+                                prayerSchedule = prayerSchedule,
+                                nowTime = nowTime,
+                                language = prefs.language,
+                                pinnedApps = pinnedApps,
+                                onLaunchApp = { SystemIntegration.launchApp(context, it) },
+                                onOpenAllApps = { onChangeOverlay(ActiveOverlay.APP_DRAWER) },
+                                onOpenWallpaperSettings = { onChangeOverlay(ActiveOverlay.SETTINGS) },
+                                onCycleTheme = vm::cycleTheme,
+                                onMediaAction = { SystemIntegration.dispatchTabletMedia(context, it) },
                                 modifier = Modifier.weight(1f)
                             )
 
@@ -332,36 +283,28 @@ fun TabletLauncherScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            UnifiedFilesCard(
+                            TabletFilesCard(
                                 localFiles = localFiles,
-                                phoneFiles = phoneState.remoteFiles,
-                                phoneConnected = phoneState.connected,
                                 hasLocalFilesAccess = hasFilesAccess,
-                                onSelectLocalShortcut = vm::loadLocalFiles,
-                                onSelectPhoneShortcut = vm::loadPhoneFiles,
-                                onOpenLocalFile = { SystemIntegration.openLocalFile(context, File(it.path)) },
-                                onSendLocalToPhone = vm::sendLocalFileToPhone,
-                                onDownloadPhoneFile = { vm.downloadAndOpenPhoneFile(it, true) },
-                                onGrantFilesAccess = { SystemIntegration.openAllFilesAccessSettings(context) },
-                                onOpenFullExplorer = { openPhone ->
-                                    onChangeOverlay(if (openPhone) ActiveOverlay.FILES_PHONE else ActiveOverlay.FILES_TABLET)
+                                onSelectShortcut = vm::loadLocalFiles,
+                                onOpenItem = { item ->
+                                    if (item.isDirectory) vm.loadLocalFiles(item.path)
+                                    else SystemIntegration.openLocalFile(context, File(item.path))
                                 },
+                                onGrantFilesAccess = { SystemIntegration.openAllFilesAccessSettings(context) },
+                                onOpenFullExplorer = { onChangeOverlay(ActiveOverlay.FILES) },
                                 modifier = Modifier.weight(1f)
                             )
 
                             NotesAndScheduleCard(
                                 notes = notes,
                                 schedule = mergedSchedule,
-                                phoneConnected = phoneState.connected,
                                 onAddNote = vm::addNote,
                                 onDeleteNote = vm::deleteNote,
                                 onTogglePinNote = vm::togglePinNote,
-                                onSendNoteToPhone = { text ->
-                                    if (phoneState.connected) vm.pushClipboardToPhone(text)
-                                    else {
-                                        vm.copyToTabletClipboard(text)
-                                        vm.showBanner(strings.copiedToast)
-                                    }
+                                onCopyNote = { text ->
+                                    vm.copyToClipboard(text)
+                                    vm.showBanner(strings.copiedToast)
                                 },
                                 onAddSchedule = vm::addScheduleBlock,
                                 onDeleteSchedule = vm::deleteScheduleBlock,
@@ -371,26 +314,22 @@ fun TabletLauncherScreen(
                         }
                     }
                 } else {
-                    // Clean vertical Bento stack for Portrait orientation
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        QuickPhoneHubCard(
-                            phoneState = phoneState,
-                            phoneName = prefs.pairedPhone.deviceName,
-                            onOpenFullHub = { onChangeOverlay(ActiveOverlay.PHONE_HUB) },
-                            onPullClipboard = vm::pullClipboardFromPhone,
-                            onPushClipboard = { vm.pushClipboardToPhone(null) },
-                            onRingPhone = vm::ringPhone,
-                            onOpenPhoneFiles = { onChangeOverlay(ActiveOverlay.FILES_PHONE) },
-                            onOpenHonorConnect = { SystemIntegration.openHonorConnectShortcut(context) },
-                            onCopyOtp = {
-                                vm.copyToTabletClipboard(it)
-                                vm.showBanner("${strings.copiedToast}: $it")
-                            },
+                        SerenityHubCard(
+                            prayerSchedule = prayerSchedule,
+                            nowTime = nowTime,
+                            language = prefs.language,
+                            pinnedApps = pinnedApps,
+                            onLaunchApp = { SystemIntegration.launchApp(context, it) },
+                            onOpenAllApps = { onChangeOverlay(ActiveOverlay.APP_DRAWER) },
+                            onOpenWallpaperSettings = { onChangeOverlay(ActiveOverlay.SETTINGS) },
+                            onCycleTheme = vm::cycleTheme,
+                            onMediaAction = { SystemIntegration.dispatchTabletMedia(context, it) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         FocusAndTasksCard(
@@ -405,35 +344,27 @@ fun TabletLauncherScreen(
                             onClearCompleted = vm::clearCompletedTasks,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        UnifiedFilesCard(
+                        TabletFilesCard(
                             localFiles = localFiles,
-                            phoneFiles = phoneState.remoteFiles,
-                            phoneConnected = phoneState.connected,
                             hasLocalFilesAccess = hasFilesAccess,
-                            onSelectLocalShortcut = vm::loadLocalFiles,
-                            onSelectPhoneShortcut = vm::loadPhoneFiles,
-                            onOpenLocalFile = { SystemIntegration.openLocalFile(context, File(it.path)) },
-                            onSendLocalToPhone = vm::sendLocalFileToPhone,
-                            onDownloadPhoneFile = { vm.downloadAndOpenPhoneFile(it, true) },
-                            onGrantFilesAccess = { SystemIntegration.openAllFilesAccessSettings(context) },
-                            onOpenFullExplorer = { openPhone ->
-                                onChangeOverlay(if (openPhone) ActiveOverlay.FILES_PHONE else ActiveOverlay.FILES_TABLET)
+                            onSelectShortcut = vm::loadLocalFiles,
+                            onOpenItem = { item ->
+                                if (item.isDirectory) vm.loadLocalFiles(item.path)
+                                else SystemIntegration.openLocalFile(context, File(item.path))
                             },
+                            onGrantFilesAccess = { SystemIntegration.openAllFilesAccessSettings(context) },
+                            onOpenFullExplorer = { onChangeOverlay(ActiveOverlay.FILES) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         NotesAndScheduleCard(
                             notes = notes,
                             schedule = mergedSchedule,
-                            phoneConnected = phoneState.connected,
                             onAddNote = vm::addNote,
                             onDeleteNote = vm::deleteNote,
                             onTogglePinNote = vm::togglePinNote,
-                            onSendNoteToPhone = { text ->
-                                if (phoneState.connected) vm.pushClipboardToPhone(text)
-                                else {
-                                    vm.copyToTabletClipboard(text)
-                                    vm.showBanner(strings.copiedToast)
-                                }
+                            onCopyNote = { text ->
+                                vm.copyToClipboard(text)
+                                vm.showBanner(strings.copiedToast)
                             },
                             onAddSchedule = vm::addScheduleBlock,
                             onDeleteSchedule = vm::deleteScheduleBlock,
@@ -445,10 +376,7 @@ fun TabletLauncherScreen(
             }
 
             // === FLOATING GLASS DOCK ===
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(24.dp))
@@ -459,26 +387,15 @@ fun TabletLauncherScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DockUtilityButton(
-                        icon = Icons.Rounded.Apps,
-                        label = strings.allApps,
-                        tint = palette.accent,
-                        onClick = { onChangeOverlay(ActiveOverlay.APP_DRAWER) }
-                    )
-                    DockUtilityButton(
-                        icon = Icons.Rounded.Folder,
-                        label = strings.unifiedFilesTitle.substringBefore(" "),
-                        tint = palette.gold,
-                        onClick = { onChangeOverlay(ActiveOverlay.FILES_TABLET) }
-                    )
+                    DockUtilityButton(Icons.Rounded.Apps, strings.allApps, palette.accent) {
+                        onChangeOverlay(ActiveOverlay.APP_DRAWER)
+                    }
+                    DockUtilityButton(Icons.Rounded.Folder, strings.tabletFilesTitle, palette.gold) {
+                        onChangeOverlay(ActiveOverlay.FILES)
+                    }
 
                     if (pinnedApps.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(34.dp)
-                                .background(palette.cardBorder)
-                        )
+                        Box(modifier = Modifier.width(1.dp).height(34.dp).background(palette.cardBorder))
                         pinnedApps.forEach { app ->
                             AppIconTile(
                                 label = app.label,
@@ -489,29 +406,17 @@ fun TabletLauncherScreen(
                                 onLongClick = { vm.togglePinApp(app.packageName) }
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(34.dp)
-                                .background(palette.cardBorder)
-                        )
+                        Box(modifier = Modifier.width(1.dp).height(34.dp).background(palette.cardBorder))
                     }
 
-                    // Honor 60 Dock Shortcut with live dot
-                    Box(contentAlignment = Alignment.TopEnd) {
-                        DockUtilityButton(
-                            icon = Icons.Rounded.Smartphone,
-                            label = "Honor 60",
-                            tint = if (phoneState.connected) palette.success else palette.textSecondary,
-                            onClick = { onChangeOverlay(ActiveOverlay.PHONE_HUB) }
-                        )
-                        StatusDot(active = phoneState.connected, modifier = Modifier.padding(4.dp))
+                    DockUtilityButton(Icons.Rounded.Palette, strings.settingsTitle, palette.accent) {
+                        onChangeOverlay(ActiveOverlay.SETTINGS)
                     }
                 }
             }
         }
 
-        // === TOAST / BANNER ===
+        // === TOAST BANNER ===
         AnimatedVisibility(
             visible = bannerMessage != null,
             enter = fadeIn(),
@@ -528,55 +433,18 @@ fun TabletLauncherScreen(
                     .border(1.dp, palette.accent.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
-                Text(
-                    text = bannerMessage.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textPrimary,
-                    fontWeight = FontWeight.Medium
-                )
+                Text(bannerMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary, fontWeight = FontWeight.Medium)
             }
         }
 
-        // === MODAL OVERLAYS ===
+        // === OVERLAYS ===
         when (activeOverlay) {
-            ActiveOverlay.PHONE_HUB -> PhoneHubOverlay(
-                phoneState = phoneState,
-                discovered = discovered,
-                savedHost = prefs.pairedPhone.host,
-                savedPort = prefs.pairedPhone.port,
-                savedPin = prefs.pairedPhone.pin,
-                onConnect = { h, p, pin -> vm.connectToPhone(h, p, pin) },
-                onDisconnect = vm::disconnectPhone,
-                onRefresh = vm::refreshPhoneDetails,
-                onDismissNotification = vm::dismissPhoneNotification,
-                onCopyText = {
-                    vm.copyToTabletClipboard(it)
-                    vm.showBanner("${strings.copiedToast}: $it")
-                },
-                onPullClipboard = vm::pullClipboardFromPhone,
-                onPushClipboard = vm::pushClipboardToPhone,
-                onLaunchPhoneApp = vm::launchPhoneApp,
-                onOpenUrlOnPhone = vm::openUrlOnPhone,
-                onRingPhone = vm::ringPhone,
-                onOpenHonorConnect = { SystemIntegration.openHonorConnectShortcut(context) },
-                onOpenPhoneFiles = { onChangeOverlay(ActiveOverlay.FILES_PHONE) },
-                onDismiss = { onChangeOverlay(ActiveOverlay.NONE) }
-            )
-
-            ActiveOverlay.FILES_TABLET, ActiveOverlay.FILES_PHONE -> FullFileExplorerOverlay(
-                initialPhoneTab = activeOverlay == ActiveOverlay.FILES_PHONE,
+            ActiveOverlay.FILES -> FullFileExplorerOverlay(
                 localPath = localPath,
                 localFiles = localFiles,
-                phonePath = phoneState.remoteFilesPath,
-                phoneParentPath = phoneState.remoteParentPath,
-                phoneFiles = phoneState.remoteFiles,
-                phoneConnected = phoneState.connected,
                 hasLocalFilesAccess = hasFilesAccess,
                 onNavigateLocal = vm::loadLocalFiles,
-                onNavigatePhone = vm::loadPhoneFiles,
                 onOpenLocalFile = { SystemIntegration.openLocalFile(context, File(it.path)) },
-                onSendLocalToPhone = vm::sendLocalFileToPhone,
-                onDownloadPhoneFile = vm::downloadAndOpenPhoneFile,
                 onGrantFilesAccess = { SystemIntegration.openAllFilesAccessSettings(context) },
                 onDismiss = { onChangeOverlay(ActiveOverlay.NONE) }
             )
@@ -595,12 +463,15 @@ fun TabletLauncherScreen(
             ActiveOverlay.SETTINGS -> SettingsOverlay(
                 prefs = prefs,
                 onSelectTheme = vm::setTheme,
+                onSelectAccent = vm::setAccentOverride,
+                onSelectWallpaper = vm::setWallpaperPreset,
+                onPickGalleryWallpaper = onPickGalleryWallpaper,
+                onChangeWallpaperDim = vm::setWallpaperDim,
+                onChangeCardOpacity = vm::setCardOpacity,
                 onSelectLanguage = vm::setLanguage,
                 onSelectCity = vm::setCity,
-                onToggleWallpaper = vm::setUseSystemWallpaper,
                 onSelectDhikrInterval = vm::setDhikrIntervalMinutes,
                 onOpenDefaultLauncher = { SystemIntegration.openDefaultLauncherSettings(context) },
-                onSwitchToPhoneBridge = { vm.selectDeviceMode(AppMode.PHONE_BRIDGE) },
                 onDismiss = { onChangeOverlay(ActiveOverlay.NONE) }
             )
 
@@ -611,7 +482,7 @@ fun TabletLauncherScreen(
 
 @Composable
 private fun TopCircleAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     description: String,
     onClick: () -> Unit
 ) {
@@ -630,12 +501,11 @@ private fun TopCircleAction(
 
 @Composable
 private fun DockUtilityButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     tint: Color,
     onClick: () -> Unit
 ) {
-    val palette = LocalSakeenaPalette.current
     Box(
         modifier = Modifier
             .size(46.dp)

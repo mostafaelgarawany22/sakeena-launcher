@@ -4,34 +4,27 @@ import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Environment
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.sakeena.launcher.bridge.BridgeClient
-import com.sakeena.launcher.bridge.BridgeConstants
-import com.sakeena.launcher.bridge.DiscoveredBridge
-import com.sakeena.launcher.bridge.NsdDiscoveryManager
-import com.sakeena.launcher.bridge.PhoneBridgeService
-import com.sakeena.launcher.bridge.PhoneDeviceInfo
-import com.sakeena.launcher.bridge.PhoneNotificationDto
-import com.sakeena.launcher.bridge.RemoteAppItem
-import com.sakeena.launcher.bridge.RemoteFileItem
+import com.sakeena.launcher.data.AccentOverride
 import com.sakeena.launcher.data.AppLanguage
-import com.sakeena.launcher.data.AppMode
 import com.sakeena.launcher.data.LauncherPreferences
-import com.sakeena.launcher.data.PairedPhoneConfig
+import com.sakeena.launcher.data.LocalFileItem
 import com.sakeena.launcher.data.QuickNote
 import com.sakeena.launcher.data.SakeenaRepository
 import com.sakeena.launcher.data.ScheduleBlock
 import com.sakeena.launcher.data.TaskItem
 import com.sakeena.launcher.data.TaskPriority
 import com.sakeena.launcher.data.ThemePreset
+import com.sakeena.launcher.data.WallpaperPreset
 import com.sakeena.launcher.islamic.AdhkarCatalog
 import com.sakeena.launcher.islamic.DailyPrayerSchedule
 import com.sakeena.launcher.islamic.DhikrItem
 import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import com.sakeena.launcher.system.InstalledApp
 import com.sakeena.launcher.system.SystemIntegration
+import com.sakeena.launcher.system.TabletBatteryInfo
 import com.sakeena.launcher.ui.island.CompanionMood
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,7 +37,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -62,25 +54,9 @@ data class PomodoroUiState(
     val isRunning: Boolean = false
 )
 
-data class PhoneBridgeClientState(
-    val connected: Boolean = false,
-    val connecting: Boolean = false,
-    val error: String? = null,
-    val deviceInfo: PhoneDeviceInfo? = null,
-    val notifications: List<PhoneNotificationDto> = emptyList(),
-    val phoneApps: List<RemoteAppItem> = emptyList(),
-    val lastSyncedClipboard: String = "",
-    val remoteFilesPath: String = "@downloads",
-    val remoteParentPath: String? = null,
-    val remoteFiles: List<RemoteFileItem> = emptyList(),
-    val loadingRemoteFiles: Boolean = false
-)
-
 class SakeenaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = SakeenaRepository(application)
-    private val bridgeClient = BridgeClient()
-    private val nsdDiscovery = NsdDiscoveryManager(application)
 
     val preferences: StateFlow<LauncherPreferences> = repo.preferencesFlow.stateIn(
         viewModelScope,
@@ -112,6 +88,9 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
     private val _installedApps = MutableStateFlow<List<InstalledApp>>(emptyList())
     val installedApps: StateFlow<List<InstalledApp>> = _installedApps.asStateFlow()
 
+    private val _tabletBattery = MutableStateFlow(TabletBatteryInfo())
+    val tabletBattery: StateFlow<TabletBatteryInfo> = _tabletBattery.asStateFlow()
+
     private val _nowTime = MutableStateFlow(LocalTime.now())
     val nowTime: StateFlow<LocalTime> = _nowTime.asStateFlow()
 
@@ -138,16 +117,11 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
     private val _pomodoro = MutableStateFlow(PomodoroUiState())
     val pomodoro: StateFlow<PomodoroUiState> = _pomodoro.asStateFlow()
 
-    private val _phoneState = MutableStateFlow(PhoneBridgeClientState())
-    val phoneState: StateFlow<PhoneBridgeClientState> = _phoneState.asStateFlow()
-
-    val discoveredBridges: StateFlow<List<DiscoveredBridge>> = nsdDiscovery.discovered
-
     private val _localFilesPath = MutableStateFlow("@downloads")
     val localFilesPath: StateFlow<String> = _localFilesPath.asStateFlow()
 
-    private val _localFiles = MutableStateFlow<List<RemoteFileItem>>(emptyList())
-    val localFiles: StateFlow<List<RemoteFileItem>> = _localFiles.asStateFlow()
+    private val _localFiles = MutableStateFlow<List<LocalFileItem>>(emptyList())
+    val localFiles: StateFlow<List<LocalFileItem>> = _localFiles.asStateFlow()
 
     private val _hasFilesAccess = MutableStateFlow(SystemIntegration.hasAllFilesAccess())
     val hasFilesAccess: StateFlow<Boolean> = _hasFilesAccess.asStateFlow()
@@ -156,7 +130,6 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
     val bannerMessage: StateFlow<String?> = _bannerMessage.asStateFlow()
 
     private var pomodoroJob: Job? = null
-    private var bridgePollingJob: Job? = null
 
     init {
         refreshSystemData()
@@ -170,16 +143,6 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
                 val city = PrayerTimesCalculator.cityById(prefs.cityId)
                 _prayerSchedule.value = PrayerTimesCalculator.calculate(city, LocalDate.now())
                 refreshCompanionGreeting(prefs.language)
-
-                if (prefs.appMode == AppMode.TABLET_LAUNCHER) {
-                    nsdDiscovery.startDiscovery()
-                    val cfg = prefs.pairedPhone
-                    if (cfg.autoConnect && cfg.host.isNotBlank() && cfg.pin.isNotBlank() && !_phoneState.value.connected) {
-                        connectToPhone(cfg.host, cfg.port, cfg.pin, saveConfig = false)
-                    }
-                } else {
-                    nsdDiscovery.stopDiscovery()
-                }
             }
         }
     }
@@ -189,11 +152,13 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
             var tickSeconds = 0
             while (isActive) {
                 _nowTime.value = LocalTime.now()
+                if (tickSeconds % 30 == 0) {
+                    _tabletBattery.value = SystemIntegration.getTabletBattery(getApplication())
+                }
                 val intervalSec = (preferences.value.wellness.dhikrIntervalMinutes.coerceAtLeast(1)) * 60
                 if (tickSeconds > 0 && tickSeconds % intervalSec == 0) {
                     nextDhikr()
                 }
-                // Gentle 20-minute eye rest & hydration companion check
                 if (tickSeconds > 0 && tickSeconds % (20 * 60) == 0 && preferences.value.wellness.eyeRestEnabled) {
                     _companionMood.value = CompanionMood.EYE_REST
                     _companionNote.value = if (preferences.value.language == AppLanguage.AR) {
@@ -213,32 +178,22 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
             val ctx = getApplication<Application>()
             val apps = SystemIntegration.queryInstalledApps(ctx)
             _installedApps.value = apps
+            _tabletBattery.value = SystemIntegration.getTabletBattery(ctx)
             _hasFilesAccess.value = SystemIntegration.hasAllFilesAccess()
             _calendarEvents.value = SystemIntegration.readTodayCalendarEvents(ctx)
             loadLocalFiles(_localFilesPath.value)
 
-            // Seed default pinned dock apps once if empty
             if (preferences.value.pinnedPackages.isEmpty() && apps.isNotEmpty()) {
                 val preferred = listOf("chrome", "browser", "notes", "keep", "files", "youtube", "calendar", "settings")
                 val picked = preferred.mapNotNull { hint ->
                     apps.firstOrNull { it.packageName.lowercase().contains(hint) }?.packageName
-                }.distinct().take(5).ifEmpty { apps.take(5).map { it.packageName } }
+                }.distinct().take(6).ifEmpty { apps.take(6).map { it.packageName } }
                 repo.updatePreferences { it.copy(pinnedPackages = picked) }
             }
         }
     }
 
-    fun selectDeviceMode(mode: AppMode) {
-        viewModelScope.launch {
-            val ctx = getApplication<Application>()
-            SystemIntegration.setTabletHomeAliasEnabled(ctx, mode == AppMode.TABLET_LAUNCHER)
-            if (mode == AppMode.TABLET_LAUNCHER) {
-                PhoneBridgeService.stop(ctx)
-            }
-            repo.updatePreferences { it.copy(modeConfigured = true, appMode = mode) }
-        }
-    }
-
+    // === Themes, Accents & Wallpapers ===
     fun setTheme(preset: ThemePreset) {
         viewModelScope.launch {
             repo.updatePreferences { it.copy(theme = preset) }
@@ -251,6 +206,64 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
         setTheme(next)
     }
 
+    fun setAccentOverride(accent: AccentOverride) {
+        viewModelScope.launch {
+            repo.updatePreferences { it.copy(accentOverride = accent) }
+        }
+    }
+
+    fun setWallpaperPreset(preset: WallpaperPreset) {
+        viewModelScope.launch {
+            repo.updatePreferences { it.copy(wallpaperPreset = preset) }
+        }
+    }
+
+    fun cycleWallpaper() {
+        val builtIns = listOf(
+            WallpaperPreset.AURORA_DAWN,
+            WallpaperPreset.CALM_DUNES,
+            WallpaperPreset.MISTY_PEAKS,
+            WallpaperPreset.ISLAMIC_GEOMETRIC,
+            WallpaperPreset.STARRY_NIGHT,
+            WallpaperPreset.OCEAN_SILK,
+            WallpaperPreset.BOTANICAL_LIGHT,
+            WallpaperPreset.THEME_GRADIENT
+        )
+        val idx = builtIns.indexOf(preferences.value.wallpaperPreset)
+        val next = builtIns[(idx + 1) % builtIns.size]
+        setWallpaperPreset(next)
+    }
+
+    fun importCustomWallpaper(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val saved = SystemIntegration.saveCustomWallpaperFromUri(getApplication(), uri)
+            if (saved != null) {
+                repo.updatePreferences {
+                    it.copy(
+                        wallpaperPreset = WallpaperPreset.CUSTOM_PHOTO,
+                        customWallpaperPath = saved
+                    )
+                }
+                showBanner(
+                    if (preferences.value.language == AppLanguage.AR) "تم تعيين صورتك كخلفية بنجاح"
+                    else "Custom wallpaper applied"
+                )
+            }
+        }
+    }
+
+    fun setWallpaperDim(dim: Float) {
+        viewModelScope.launch {
+            repo.updatePreferences { it.copy(wallpaperDim = dim.coerceIn(0f, 0.75f)) }
+        }
+    }
+
+    fun setCardOpacity(opacity: Float) {
+        viewModelScope.launch {
+            repo.updatePreferences { it.copy(cardOpacity = opacity.coerceIn(0.40f, 0.96f)) }
+        }
+    }
+
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch {
             repo.updatePreferences { it.copy(language = language) }
@@ -260,12 +273,6 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
     fun setCity(cityId: String) {
         viewModelScope.launch {
             repo.updatePreferences { it.copy(cityId = cityId) }
-        }
-    }
-
-    fun setUseSystemWallpaper(enabled: Boolean) {
-        viewModelScope.launch {
-            repo.updatePreferences { it.copy(useSystemWallpaper = enabled) }
         }
     }
 
@@ -375,8 +382,7 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
             pomodoroJob = viewModelScope.launch {
                 while (isActive && _pomodoro.value.remainingSeconds > 0) {
                     delay(1000)
-                    val next = _pomodoro.value.remainingSeconds - 1
-                    _pomodoro.value = _pomodoro.value.copy(remainingSeconds = next)
+                    _pomodoro.value = _pomodoro.value.copy(remainingSeconds = _pomodoro.value.remainingSeconds - 1)
                 }
                 if (_pomodoro.value.remainingSeconds <= 0) {
                     _pomodoro.value = _pomodoro.value.copy(isRunning = false)
@@ -440,15 +446,11 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun deleteTask(id: String) {
-        viewModelScope.launch {
-            repo.saveTasks(tasks.value.filterNot { it.id == id })
-        }
+        viewModelScope.launch { repo.saveTasks(tasks.value.filterNot { it.id == id }) }
     }
 
     fun clearCompletedTasks() {
-        viewModelScope.launch {
-            repo.saveTasks(tasks.value.filterNot { it.done })
-        }
+        viewModelScope.launch { repo.saveTasks(tasks.value.filterNot { it.done }) }
     }
 
     // === Notes ===
@@ -463,9 +465,7 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun deleteNote(id: String) {
-        viewModelScope.launch {
-            repo.saveNotes(notes.value.filterNot { it.id == id })
-        }
+        viewModelScope.launch { repo.saveNotes(notes.value.filterNot { it.id == id }) }
     }
 
     fun togglePinNote(id: String) {
@@ -481,23 +481,16 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
         val clean = title.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            val block = ScheduleBlock(
-                id = UUID.randomUUID().toString(),
-                title = clean,
-                startTime = startTime.trim().ifBlank { "12:00" }
-            )
-            val updated = (customSchedule.value + block).sortedBy { it.startTime }
-            repo.saveSchedule(updated)
+            val block = ScheduleBlock(UUID.randomUUID().toString(), clean, startTime.trim().ifBlank { "12:00" })
+            repo.saveSchedule((customSchedule.value + block).sortedBy { it.startTime })
         }
     }
 
     fun deleteScheduleBlock(id: String) {
-        viewModelScope.launch {
-            repo.saveSchedule(customSchedule.value.filterNot { it.id == id })
-        }
+        viewModelScope.launch { repo.saveSchedule(customSchedule.value.filterNot { it.id == id }) }
     }
 
-    // === Local File Explorer ===
+    // === Tablet File Explorer ===
     fun loadLocalFiles(path: String) {
         viewModelScope.launch(Dispatchers.IO) {
             _hasFilesAccess.value = SystemIntegration.hasAllFilesAccess()
@@ -507,268 +500,16 @@ class SakeenaViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // === Honor 60 Bridge Client ===
-    fun connectToPhone(host: String, port: Int = BridgeConstants.DEFAULT_PORT, pin: String, saveConfig: Boolean = true) {
-        val cleanHost = host.trim()
-        val cleanPin = pin.trim()
-        if (cleanHost.isBlank() || cleanPin.isBlank()) return
-
-        viewModelScope.launch {
-            _phoneState.value = _phoneState.value.copy(connecting = true, error = null)
-            val infoRes = bridgeClient.fetchInfo(cleanHost, port, cleanPin)
-            infoRes.onSuccess { info ->
-                if (saveConfig) {
-                    repo.updatePreferences {
-                        it.copy(
-                            pairedPhone = PairedPhoneConfig(
-                                host = cleanHost,
-                                port = port,
-                                pin = cleanPin,
-                                deviceName = info.model.ifBlank { "Honor 60" },
-                                autoConnect = true
-                            )
-                        )
-                    }
-                }
-                _phoneState.value = _phoneState.value.copy(
-                    connected = true,
-                    connecting = false,
-                    error = null,
-                    deviceInfo = info
-                )
-                refreshPhoneDetails()
-                loadPhoneFiles("@downloads")
-                startBridgePolling()
-            }.onFailure { err ->
-                _phoneState.value = _phoneState.value.copy(
-                    connected = false,
-                    connecting = false,
-                    error = err.message ?: "Connection failed"
-                )
-            }
-        }
-    }
-
-    fun disconnectPhone() {
-        bridgePollingJob?.cancel()
-        _phoneState.value = PhoneBridgeClientState()
-        viewModelScope.launch {
-            repo.updatePreferences {
-                it.copy(pairedPhone = it.pairedPhone.copy(autoConnect = false))
-            }
-        }
-    }
-
-    private fun startBridgePolling() {
-        bridgePollingJob?.cancel()
-        bridgePollingJob = viewModelScope.launch {
-            while (isActive && _phoneState.value.connected) {
-                delay(6500)
-                refreshPhoneDetails()
-            }
-        }
-    }
-
-    fun refreshPhoneDetails() {
-        val cfg = preferences.value.pairedPhone
-        if (cfg.host.isBlank() || cfg.pin.isBlank()) return
-        viewModelScope.launch {
-            val infoRes = bridgeClient.fetchInfo(cfg.host, cfg.port, cfg.pin)
-            if (infoRes.isSuccess) {
-                val notifs = bridgeClient.fetchNotifications(cfg.host, cfg.port, cfg.pin).getOrDefault(emptyList())
-                val apps = if (_phoneState.value.phoneApps.isEmpty()) {
-                    bridgeClient.fetchApps(cfg.host, cfg.port, cfg.pin).getOrDefault(emptyList())
-                } else _phoneState.value.phoneApps
-                _phoneState.value = _phoneState.value.copy(
-                    connected = true,
-                    deviceInfo = infoRes.getOrNull(),
-                    notifications = notifs,
-                    phoneApps = apps,
-                    error = null
-                )
-            } else {
-                _phoneState.value = _phoneState.value.copy(connected = false)
-            }
-        }
-    }
-
-    fun loadPhoneFiles(path: String) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected || cfg.host.isBlank()) return
-        viewModelScope.launch {
-            _phoneState.value = _phoneState.value.copy(loadingRemoteFiles = true)
-            bridgeClient.listFiles(cfg.host, cfg.port, cfg.pin, path).onSuccess { resp ->
-                _phoneState.value = _phoneState.value.copy(
-                    remoteFilesPath = resp.currentPath,
-                    remoteParentPath = resp.parentPath,
-                    remoteFiles = resp.items,
-                    loadingRemoteFiles = false
-                )
-            }.onFailure {
-                _phoneState.value = _phoneState.value.copy(loadingRemoteFiles = false)
-            }
-        }
-    }
-
-    fun downloadAndOpenPhoneFile(item: RemoteFileItem, openAfter: Boolean = true) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) return
-        viewModelScope.launch {
-            val outDir = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "SakeenaBridge"
-            )
-            val target = File(outDir, item.name)
-            showBanner("↓ ${item.name}…")
-            bridgeClient.downloadFile(cfg.host, cfg.port, cfg.pin, item.path, target)
-                .onSuccess { file ->
-                    showBanner(
-                        if (preferences.value.language == AppLanguage.AR) "تم حفظ ${file.name} في التحميلات"
-                        else "Saved ${file.name} to Downloads"
-                    )
-                    if (openAfter) {
-                        SystemIntegration.openLocalFile(getApplication(), file)
-                    }
-                }
-                .onFailure {
-                    showBanner("Error: ${it.message}")
-                }
-        }
-    }
-
-    fun sendLocalFileToPhone(item: RemoteFileItem) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) {
-            showBanner(
-                if (preferences.value.language == AppLanguage.AR) "اتصل بتليفون Honor 60 أولاً"
-                else "Connect Honor 60 first"
-            )
-            return
-        }
-        val file = File(item.path)
-        if (!file.exists() || !file.isFile) return
-        viewModelScope.launch {
-            showBanner("↑ ${file.name}…")
-            bridgeClient.uploadFile(cfg.host, cfg.port, cfg.pin, file).onSuccess { ok ->
-                if (ok) {
-                    showBanner(
-                        if (preferences.value.language == AppLanguage.AR) "تم إرسال ${file.name} إلى Honor 60"
-                        else "Sent ${file.name} to Honor 60"
-                    )
-                }
-            }
-        }
-    }
-
-    fun pullClipboardFromPhone() {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) return
-        viewModelScope.launch {
-            bridgeClient.pullClipboard(cfg.host, cfg.port, cfg.pin).onSuccess { payload ->
-                if (payload.text.isNotBlank()) {
-                    copyToTabletClipboard(payload.text)
-                    _phoneState.value = _phoneState.value.copy(lastSyncedClipboard = payload.text)
-                    showBanner(
-                        if (preferences.value.language == AppLanguage.AR) "تم جلب النص من Honor 60 للحافظة"
-                        else "Copied from Honor 60 clipboard"
-                    )
-                }
-            }
-        }
-    }
-
-    fun pushClipboardToPhone(customText: String? = null) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) return
-        val text = customText ?: readTabletClipboard()
-        if (text.isBlank()) return
-        viewModelScope.launch {
-            bridgeClient.pushClipboard(cfg.host, cfg.port, cfg.pin, text).onSuccess {
-                _phoneState.value = _phoneState.value.copy(lastSyncedClipboard = text)
-                showBanner(
-                    if (preferences.value.language == AppLanguage.AR) "تم إرسال النص لحافظة Honor 60"
-                    else "Sent text to Honor 60 clipboard"
-                )
-            }
-        }
-    }
-
-    fun dismissPhoneNotification(key: String) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) return
-        viewModelScope.launch {
-            bridgeClient.dismissNotification(cfg.host, cfg.port, cfg.pin, key)
-            refreshPhoneDetails()
-        }
-    }
-
-    fun launchPhoneApp(packageName: String) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) return
-        viewModelScope.launch {
-            bridgeClient.launchApp(cfg.host, cfg.port, cfg.pin, packageName).onSuccess {
-                showBanner(
-                    if (preferences.value.language == AppLanguage.AR) "تم فتح التطبيق على Honor 60"
-                    else "Launched app on Honor 60"
-                )
-            }
-        }
-    }
-
-    fun openUrlOnPhone(url: String) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected || url.isBlank()) return
-        viewModelScope.launch {
-            bridgeClient.openUrl(cfg.host, cfg.port, cfg.pin, url.trim()).onSuccess {
-                showBanner(
-                    if (preferences.value.language == AppLanguage.AR) "تم فتح الرابط على Honor 60"
-                    else "Opened URL on Honor 60"
-                )
-            }
-        }
-    }
-
-    fun ringPhone() {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) return
-        viewModelScope.launch {
-            bridgeClient.ringPhone(cfg.host, cfg.port, cfg.pin).onSuccess {
-                showBanner(
-                    if (preferences.value.language == AppLanguage.AR) "جارٍ رنين Honor 60…"
-                    else "Ringing Honor 60…"
-                )
-            }
-        }
-    }
-
-    fun sendPhoneMedia(cmd: String) {
-        val cfg = preferences.value.pairedPhone
-        if (!_phoneState.value.connected) return
-        viewModelScope.launch {
-            bridgeClient.sendMediaCommand(cfg.host, cfg.port, cfg.pin, cmd)
-        }
-    }
-
-    fun copyToTabletClipboard(text: String) {
+    fun copyToClipboard(text: String) {
         val cm = getApplication<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Sakeena", text))
-    }
-
-    fun readTabletClipboard(): String {
-        val cm = getApplication<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        return cm.primaryClip?.getItemAt(0)?.coerceToText(getApplication())?.toString().orEmpty()
     }
 
     fun showBanner(msg: String) {
         _bannerMessage.value = msg
         viewModelScope.launch {
-            delay(3200)
+            delay(3000)
             if (_bannerMessage.value == msg) _bannerMessage.value = null
         }
-    }
-
-    override fun onCleared() {
-        nsdDiscovery.stopDiscovery()
-        super.onCleared()
     }
 }

@@ -37,18 +37,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LocalDrink
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RemoveRedEye
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -109,12 +108,8 @@ data class IslandStatusModel(
     val companionMessage: String,
     val pomodoroActive: Boolean,
     val pomodoroLabel: String,
-    val phoneConnected: Boolean,
-    val phoneName: String,
-    val phoneBattery: Int,
-    val phoneCharging: Boolean,
-    val phoneNotificationCount: Int,
-    val mediaPlayingTitle: String,
+    val tabletBatteryPercent: Int,
+    val tabletCharging: Boolean,
     val wellness: WellnessState
 )
 
@@ -135,15 +130,6 @@ fun SakeenaCompanionOrb(
         ),
         label = "breath_scale"
     )
-    val blink by infinite.animateFloat(
-        initialValue = 1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3600),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "blink"
-    )
 
     val coreColor = when (mood) {
         CompanionMood.PRAYER_SOON -> palette.gold
@@ -157,7 +143,6 @@ fun SakeenaCompanionOrb(
         val radius = this.size.minDimension / 2f
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
 
-        // Outer soft breathing aura
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(coreColor.copy(alpha = 0.36f), Color.Transparent),
@@ -168,26 +153,20 @@ fun SakeenaCompanionOrb(
             center = center
         )
 
-        // Inner serene glass orb
         drawCircle(
             brush = Brush.linearGradient(
-                colors = listOf(
-                    coreColor.copy(alpha = 0.92f),
-                    coreColor.copy(alpha = 0.60f)
-                )
+                colors = listOf(coreColor.copy(alpha = 0.94f), coreColor.copy(alpha = 0.62f))
             ),
             radius = radius * 0.72f,
             center = center
         )
 
-        // Expressive calm eyes
         val eyeY = center.y - radius * 0.06f
         val eyeOffsetX = radius * 0.24f
         val eyeColor = Color(0xFF07151A)
         val eyeR = radius * 0.085f
 
         if (mood == CompanionMood.CELEBRATING) {
-            // Happy curved eyes
             drawArc(
                 color = eyeColor,
                 startAngle = 190f,
@@ -207,7 +186,6 @@ fun SakeenaCompanionOrb(
                 style = Stroke(width = radius * 0.09f, cap = StrokeCap.Round)
             )
         } else if (mood == CompanionMood.EYE_REST) {
-            // Peaceful closed eyes
             drawLine(
                 color = eyeColor,
                 start = Offset(center.x - eyeOffsetX - eyeR, eyeY),
@@ -223,12 +201,10 @@ fun SakeenaCompanionOrb(
                 cap = StrokeCap.Round
             )
         } else {
-            val scaleY = if (blink > 0.97f) 0.25f else 1f
-            drawCircle(color = eyeColor, radius = eyeR * scaleY, center = Offset(center.x - eyeOffsetX, eyeY))
-            drawCircle(color = eyeColor, radius = eyeR * scaleY, center = Offset(center.x + eyeOffsetX, eyeY))
+            drawCircle(color = eyeColor, radius = eyeR, center = Offset(center.x - eyeOffsetX, eyeY))
+            drawCircle(color = eyeColor, radius = eyeR, center = Offset(center.x + eyeOffsetX, eyeY))
         }
 
-        // Gentle calm smile
         drawArc(
             color = eyeColor,
             startAngle = 20f,
@@ -253,8 +229,9 @@ fun LivingIslandBar(
     onDrinkWater: () -> Unit,
     onToggleEyeRest: (Boolean) -> Unit,
     onTabletMediaAction: (String) -> Unit,
-    onPhoneMediaAction: (String) -> Unit,
-    onOpenPhoneHub: () -> Unit,
+    onCycleTheme: () -> Unit,
+    onCycleWallpaper: () -> Unit,
+    onOpenAppearanceSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalSakeenaPalette.current
@@ -275,7 +252,7 @@ fun LivingIslandBar(
 
     Box(
         modifier = modifier
-            .widthIn(min = 320.dp, max = if (expanded) 700.dp else 640.dp)
+            .widthIn(min = 310.dp, max = if (expanded) 700.dp else 640.dp)
             .clip(RoundedCornerShape(if (expanded) 28.dp else 999.dp))
             .background(palette.islandBg)
             .border(
@@ -292,7 +269,7 @@ fun LivingIslandBar(
             .padding(horizontal = if (expanded) 20.dp else 14.dp, vertical = if (expanded) 16.dp else 9.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // === COLLAPSED CAPSULE HEADER (Always visible) ===
+            // === COLLAPSED CAPSULE HEADER ===
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -305,7 +282,6 @@ fun LivingIslandBar(
                     size = 30.dp
                 )
 
-                // Center rotating serene ticker: Pomodoro > Dhikr > Companion
                 AnimatedContent(
                     targetState = Triple(status.pomodoroActive, status.pomodoroLabel, status.currentDhikr.id),
                     transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(250)) },
@@ -343,7 +319,7 @@ fun LivingIslandBar(
                     }
                 }
 
-                // Next Prayer pill
+                // Next Prayer Pill
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
@@ -365,53 +341,27 @@ fun LivingIslandBar(
                     )
                 }
 
-                // Honor 60 Connected Mini Pill
+                // Tablet Battery Pill
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            if (status.phoneConnected) palette.cardBgElevated else palette.cardBg
-                        )
+                        .background(palette.cardBgElevated)
                         .border(1.dp, palette.cardBorder, RoundedCornerShape(999.dp))
-                        .clickable { onOpenPhoneHub() }
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(if (status.phoneConnected) palette.success else palette.textMuted)
-                    )
                     Icon(
-                        imageVector = Icons.Rounded.Smartphone,
+                        imageVector = if (status.tabletCharging) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd,
                         contentDescription = null,
-                        tint = palette.textSecondary,
+                        tint = if (status.tabletCharging) palette.success else palette.textSecondary,
                         modifier = Modifier.size(14.dp)
                     )
-                    if (status.phoneConnected) {
-                        Text(
-                            text = "${status.phoneBattery}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textPrimary
-                        )
-                        if (status.phoneNotificationCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(palette.gold)
-                                    .padding(horizontal = 5.dp, vertical = 1.dp)
-                            ) {
-                                Text(
-                                    text = "${status.phoneNotificationCount}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF141414),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = "${status.tabletBatteryPercent}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textPrimary
+                    )
                 }
 
                 Icon(
@@ -422,7 +372,7 @@ fun LivingIslandBar(
                 )
             }
 
-            // === EXPANDED LIVING ISLAND CONTENT ===
+            // === EXPANDED LIVING ISLAND ===
             AnimatedVisibility(visible = expanded) {
                 Column(
                     modifier = Modifier
@@ -430,7 +380,6 @@ fun LivingIslandBar(
                         .padding(top = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Segmented Tabs
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -442,7 +391,7 @@ fun LivingIslandBar(
                         listOf(
                             strings.prayersAndAdhkar,
                             strings.companionAndWellness,
-                            strings.mediaAndPhone
+                            strings.mediaAndAppearance
                         ).forEachIndexed { idx, label ->
                             val active = selectedTab == idx
                             Box(
@@ -468,8 +417,6 @@ fun LivingIslandBar(
 
                     when (selectedTab) {
                         0 -> {
-                            // === TAB 1: PRAYERS + ADHKAR + TASBIH ===
-                            // Prayer Times Strip
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -527,7 +474,6 @@ fun LivingIslandBar(
                                 }
                             }
 
-                            // Category chips for Adhkar & Quran
                             val catList = listOf(
                                 DhikrCategory.PRODUCTIVITY to strings.productivityDuas,
                                 DhikrCategory.MORNING to strings.morningAdhkar,
@@ -571,7 +517,6 @@ fun LivingIslandBar(
                                 }
                             }
 
-                            // Quran / Dhikr Showcase Card
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -599,20 +544,11 @@ fun LivingIslandBar(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = displayedDhikr.source,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = palette.gold
-                                    )
-                                    Text(
-                                        text = "${strings.nextDhikr} ↻",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = palette.accent
-                                    )
+                                    Text(displayedDhikr.source, style = MaterialTheme.typography.labelSmall, color = palette.gold)
+                                    Text("${strings.nextDhikr} ↻", style = MaterialTheme.typography.labelSmall, color = palette.accent)
                                 }
                             }
 
-                            // Interactive Tasbih Bar
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -654,44 +590,24 @@ fun LivingIslandBar(
                                             fontSize = 16.sp,
                                             color = palette.textPrimary
                                         )
-                                        Text(
-                                            text = strings.tasbihCounter,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = palette.textMuted
-                                        )
+                                        Text(strings.tasbihCounter, style = MaterialTheme.typography.labelSmall, color = palette.textMuted)
                                     }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     IconButton(
-                                        onClick = {
-                                            tasbihPhraseIdx = (tasbihPhraseIdx + 1) % AdhkarCatalog.quickTasbihPhrases.size
-                                        },
+                                        onClick = { tasbihPhraseIdx = (tasbihPhraseIdx + 1) % AdhkarCatalog.quickTasbihPhrases.size },
                                         modifier = Modifier.size(32.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AutoAwesome,
-                                            contentDescription = null,
-                                            tint = palette.gold,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                        Icon(Icons.Rounded.AutoAwesome, null, tint = palette.gold, modifier = Modifier.size(18.dp))
                                     }
-                                    IconButton(
-                                        onClick = onResetTasbih,
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Refresh,
-                                            contentDescription = strings.reset,
-                                            tint = palette.textMuted,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                    IconButton(onClick = onResetTasbih, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Rounded.Refresh, strings.reset, tint = palette.textMuted, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
                         }
 
                         1 -> {
-                            // === TAB 2: COMPANION & WELLNESS (Nova-inspired) ===
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -704,26 +620,13 @@ fun LivingIslandBar(
                             ) {
                                 SakeenaCompanionOrb(mood = status.companionMood, size = 48.dp)
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = status.companionMessage,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = palette.textPrimary,
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                    Text(status.companionMessage, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary, fontWeight = FontWeight.Medium)
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = "${strings.focusSessionsToday}: ${status.wellness.focusSessionsToday}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = palette.accent
-                                    )
+                                    Text("${strings.focusSessionsToday}: ${status.wellness.focusSessionsToday}", style = MaterialTheme.typography.labelSmall, color = palette.accent)
                                 }
                             }
 
-                            // Water intake + Eye rest row
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
@@ -739,25 +642,11 @@ fun LivingIslandBar(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.LocalDrink,
-                                                contentDescription = null,
-                                                tint = Color(0xFF38BDF8),
-                                                modifier = Modifier.size(18.dp)
-                                            )
+                                            Icon(Icons.Rounded.LocalDrink, null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = strings.waterTracker,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = palette.textPrimary
-                                            )
+                                            Text(strings.waterTracker, style = MaterialTheme.typography.labelMedium, color = palette.textPrimary)
                                         }
-                                        Text(
-                                            text = "${status.wellness.waterCups}/${status.wellness.waterGoal}",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = Color(0xFF38BDF8),
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Text("${status.wellness.waterCups}/${status.wellness.waterGoal}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold)
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         repeat(status.wellness.waterGoal) { i ->
@@ -766,10 +655,7 @@ fun LivingIslandBar(
                                                     .weight(1f)
                                                     .height(6.dp)
                                                     .clip(RoundedCornerShape(4.dp))
-                                                    .background(
-                                                        if (i < status.wellness.waterCups) Color(0xFF38BDF8)
-                                                        else palette.cardBorder
-                                                    )
+                                                    .background(if (i < status.wellness.waterCups) Color(0xFF38BDF8) else palette.cardBorder)
                                             )
                                         }
                                     }
@@ -785,12 +671,7 @@ fun LivingIslandBar(
                                             .padding(vertical = 7.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = strings.drinkWaterBtn,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = Color(0xFF38BDF8),
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                        Text(strings.drinkWaterBtn, style = MaterialTheme.typography.labelMedium, color = Color(0xFF38BDF8), fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
@@ -809,42 +690,20 @@ fun LivingIslandBar(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.RemoveRedEye,
-                                                contentDescription = null,
-                                                tint = Color(0xFFA78BFA),
-                                                modifier = Modifier.size(18.dp)
-                                            )
+                                            Icon(Icons.Rounded.RemoveRedEye, null, tint = Color(0xFFA78BFA), modifier = Modifier.size(18.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = strings.eyeRestTitle,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = palette.textPrimary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                            Text(strings.eyeRestTitle, style = MaterialTheme.typography.labelMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
-                                        Switch(
-                                            checked = status.wellness.eyeRestEnabled,
-                                            onCheckedChange = onToggleEyeRest
-                                        )
+                                        Switch(checked = status.wellness.eyeRestEnabled, onCheckedChange = onToggleEyeRest)
                                     }
-                                    Text(
-                                        text = strings.eyeRestDesc,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = palette.textSecondary
-                                    )
+                                    Text(strings.eyeRestDesc, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                                 }
                             }
                         }
 
                         else -> {
-                            // === TAB 3: MEDIA & HONOR 60 QUICK CONTROL ===
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                // Tablet Media Mini Player
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                // Tablet Audio Controls
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
@@ -855,30 +714,11 @@ fun LivingIslandBar(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.MusicNote,
-                                            contentDescription = null,
-                                            tint = palette.accent,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                        Icon(Icons.Rounded.MusicNote, null, tint = palette.accent, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = strings.tabletAudio,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = palette.textPrimary
-                                        )
+                                        Text(strings.tabletAudio, style = MaterialTheme.typography.labelMedium, color = palette.textPrimary)
                                     }
-                                    Text(
-                                        text = status.mediaPlayingTitle.ifBlank { strings.mediaControls },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = palette.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceEvenly
-                                    ) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                         IconButton(onClick = { onTabletMediaAction("prev") }) {
                                             Icon(Icons.Rounded.SkipPrevious, null, tint = palette.textPrimary)
                                         }
@@ -896,7 +736,7 @@ fun LivingIslandBar(
                                     }
                                 }
 
-                                // Honor 60 Quick Summary & Remote Media
+                                // Quick Theme & Wallpaper Controls
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
@@ -906,88 +746,43 @@ fun LivingIslandBar(
                                         .padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(palette.accentSoft)
+                                            .clickable { onCycleTheme() }
+                                            .padding(vertical = 8.dp, horizontal = 10.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = if (status.phoneCharging) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd,
-                                                contentDescription = null,
-                                                tint = if (status.phoneConnected) palette.success else palette.textMuted,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = status.phoneName,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = palette.textPrimary
-                                            )
-                                        }
-                                        Text(
-                                            text = if (status.phoneConnected) "${status.phoneBattery}%" else strings.disconnected,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (status.phoneConnected) palette.success else palette.textMuted
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceEvenly
-                                    ) {
-                                        IconButton(
-                                            onClick = { onPhoneMediaAction("prev") },
-                                            enabled = status.phoneConnected
-                                        ) {
-                                            Icon(Icons.Rounded.SkipPrevious, null, tint = palette.textSecondary)
-                                        }
-                                        IconButton(
-                                            onClick = { onPhoneMediaAction("play_pause") },
-                                            enabled = status.phoneConnected,
-                                            modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(if (status.phoneConnected) palette.goldSoft else palette.cardBgElevated)
-                                        ) {
-                                            Icon(
-                                                Icons.Rounded.Pause,
-                                                null,
-                                                tint = if (status.phoneConnected) palette.gold else palette.textMuted
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { onPhoneMediaAction("next") },
-                                            enabled = status.phoneConnected
-                                        ) {
-                                            Icon(Icons.Rounded.SkipNext, null, tint = palette.textSecondary)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Icon(Icons.Rounded.Palette, null, tint = palette.accent, modifier = Modifier.size(16.dp))
+                                            Text(strings.quickThemes, style = MaterialTheme.typography.labelMedium, color = palette.accent, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(palette.accentSoft)
-                                            .clickable { onOpenPhoneHub() }
-                                            .padding(vertical = 6.dp),
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(palette.goldSoft)
+                                            .clickable { onCycleWallpaper() }
+                                            .padding(vertical = 8.dp, horizontal = 10.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.NotificationsActive,
-                                                contentDescription = null,
-                                                tint = palette.accent,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Text(
-                                                text = strings.phoneHubTitle,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = palette.accent,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Icon(Icons.Rounded.Image, null, tint = palette.gold, modifier = Modifier.size(16.dp))
+                                            Text(strings.quickWallpapers, style = MaterialTheme.typography.labelMedium, color = palette.gold, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
+                                    Text(
+                                        text = strings.settingsTitle,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = palette.textSecondary,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onOpenAppearanceSettings() }
+                                    )
                                 }
                             }
                         }

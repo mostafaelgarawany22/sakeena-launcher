@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
-import kotlin.random.Random
 
 private val Context.sakeenaDataStore: DataStore<Preferences> by preferencesDataStore(name = "sakeena_prefs")
 
@@ -23,7 +22,7 @@ class SakeenaRepository(private val context: Context) {
     }
 
     private object Keys {
-        val PREFS = stringPreferencesKey("launcher_prefs_v1")
+        val PREFS = stringPreferencesKey("launcher_prefs_v2")
         val TASKS = stringPreferencesKey("tasks_v1")
         val NOTES = stringPreferencesKey("notes_v1")
         val SCHEDULE = stringPreferencesKey("schedule_v1")
@@ -42,8 +41,7 @@ class SakeenaRepository(private val context: Context) {
         } else {
             parsed.wellness
         }
-        val ensuredPin = parsed.bridgePin.ifBlank { generateSixDigitPin() }
-        parsed.copy(wellness = normalizedWellness, bridgePin = ensuredPin)
+        parsed.copy(wellness = normalizedWellness)
     }
 
     val tasksFlow: Flow<List<TaskItem>> = context.sakeenaDataStore.data.map { prefs ->
@@ -65,7 +63,7 @@ class SakeenaRepository(private val context: Context) {
         context.sakeenaDataStore.edit { prefs ->
             val current = prefs[Keys.PREFS]?.let {
                 runCatching { json.decodeFromString<LauncherPreferences>(it) }.getOrNull()
-            } ?: LauncherPreferences(bridgePin = generateSixDigitPin())
+            } ?: LauncherPreferences()
             val updated = transform(current)
             prefs[Keys.PREFS] = json.encodeToString(updated)
         }
@@ -90,22 +88,20 @@ class SakeenaRepository(private val context: Context) {
     }
 
     companion object {
-        fun generateSixDigitPin(): String = Random.nextInt(100000, 999999).toString()
-
         private fun defaultTasks(): List<TaskItem> = listOf(
             TaskItem(
                 id = "t1",
-                title = "ربط تليفون Honor 60 مع التابلت",
-                priority = TaskPriority.HIGH
-            ),
-            TaskItem(
-                id = "t2",
-                title = "جلسة تركيز 25 دقيقة بدون تشتيت",
+                title = "جلسة تركيز ٢٥ دقيقة بدون تشتيت",
                 priority = TaskPriority.FOCUS
             ),
             TaskItem(
+                id = "t2",
+                title = "اختيار الثيم والخلفية المفضلة من الإعدادات",
+                priority = TaskPriority.HIGH
+            ),
+            TaskItem(
                 id = "t3",
-                title = "تنظيم ملفات الدراسة والعمل",
+                title = "مراجعة وتنظيم ملفات الدراسة والعمل",
                 priority = TaskPriority.NORMAL
             )
         )
@@ -113,8 +109,8 @@ class SakeenaRepository(private val context: Context) {
         private fun defaultNotes(): List<QuickNote> = listOf(
             QuickNote(
                 id = "n1",
-                title = "مرحباً في سكينة",
-                body = "مساحة هادئة لملاحظاتك السريعة — يمكنك نسخ أي ملاحظة وإرسالها فورًا لحافظة Honor 60 بضغطة واحدة.",
+                title = "مرحباً في سَكينة 2.0",
+                body = "مساحة هادئة لتابلت Honor Pad X9 — جرّب الـ 10 ثيمات والخلفيات الفنية أو اختر صورتك الخاصة من المعرض!",
                 pinned = true
             )
         )
@@ -129,7 +125,7 @@ class SakeenaRepository(private val context: Context) {
             ),
             ScheduleBlock(
                 id = "s2",
-                title = "مراجعة الملفات والمهام",
+                title = "قراءة ومراجعة الملاحظات",
                 startTime = "14:00",
                 endTime = "15:00",
                 tag = "تنظيم"
