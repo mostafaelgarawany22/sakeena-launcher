@@ -46,6 +46,7 @@ import com.sakeena.launcher.data.SpiritualConfig
 import com.sakeena.launcher.islamic.DhikrItem
 import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import com.sakeena.launcher.notifications.ActiveNotificationItem
+import com.sakeena.launcher.system.LiveWeatherState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -54,16 +55,18 @@ import java.util.Locale
 
 /**
  * In-launcher calm Focus Screen (never a system lock screen).
- * Shows large clock, Gregorian + Hijri date, weather, next prayer, calm Quran verse / dhikr,
+ * Shows large clock, Gregorian + Hijri date, live weather, next prayer, calm Quran verse / dhikr,
  * and live tablet + mirrored phone notifications.
  */
 @Composable
 fun FocusScreenOverlay(
     nowTime: LocalTime,
     spiritual: SpiritualConfig,
+    weather: LiveWeatherState,
     currentDhikr: DhikrItem,
     notifications: List<ActiveNotificationItem>,
     notificationAccessGranted: Boolean,
+    onRefreshWeather: () -> Unit,
     onCycleDhikr: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onReturnToDesktop: () -> Unit
@@ -119,7 +122,7 @@ fun FocusScreenOverlay(
                 textAlign = TextAlign.Center
             )
 
-            // Weather + Next Prayer Pills
+            // Live Weather + Next Prayer Pills
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -128,13 +131,18 @@ fun FocusScreenOverlay(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(tokens.accentSoft)
+                        .clickable { onRefreshWeather() }
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Rounded.WbSunny, null, tint = tokens.accent, modifier = Modifier.size(16.dp))
+                    Icon(weather.icon(), null, tint = tokens.accent, modifier = Modifier.size(16.dp))
                     Text(
-                        text = stringResource(R.string.widget_weather_sample),
+                        text = if (weather.tempC != null) {
+                            "${if (arabic) city.nameAr else city.nameEn} • ${weather.tempLabel()} • ${weather.conditionLabel(arabic)}"
+                        } else {
+                            stringResource(R.string.widget_weather_sample)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.textPrimary
                     )

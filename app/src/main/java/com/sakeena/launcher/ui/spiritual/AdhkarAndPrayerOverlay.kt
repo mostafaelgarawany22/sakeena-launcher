@@ -326,6 +326,7 @@ fun AdhkarAndPrayerOverlay(
 
     var activeTab by remember { mutableStateOf(SpiritualTab.ADHKAR) }
     var selectedCategory by remember { mutableStateOf<DhikrCategory?>(null) }
+    var adhkarProgress by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
 
     val city = remember(spiritual.cityId) { PrayerTimesCalculator.cityById(spiritual.cityId) }
     val schedule = remember(city.id, today) { PrayerTimesCalculator.calculate(city, today) }
@@ -392,23 +393,47 @@ fun AdhkarAndPrayerOverlay(
             when (activeTab) {
                 SpiritualTab.ADHKAR -> {
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        SettingsChip(stringResource(R.string.spiritual_cat_all), selectedCategory == null) {
-                            selectedCategory = null
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SettingsChip(stringResource(R.string.spiritual_cat_all), selectedCategory == null) {
+                                selectedCategory = null
+                            }
+                            SettingsChip(stringResource(R.string.spiritual_cat_verses), selectedCategory == DhikrCategory.SAKINAH_VERSES) {
+                                selectedCategory = DhikrCategory.SAKINAH_VERSES
+                            }
+                            SettingsChip(stringResource(R.string.spiritual_cat_productivity), selectedCategory == DhikrCategory.PRODUCTIVITY) {
+                                selectedCategory = DhikrCategory.PRODUCTIVITY
+                            }
+                            SettingsChip(stringResource(R.string.spiritual_cat_morning), selectedCategory == DhikrCategory.MORNING) {
+                                selectedCategory = DhikrCategory.MORNING
+                            }
+                            SettingsChip(stringResource(R.string.spiritual_cat_evening), selectedCategory == DhikrCategory.EVENING) {
+                                selectedCategory = DhikrCategory.EVENING
+                            }
                         }
-                        SettingsChip(stringResource(R.string.spiritual_cat_verses), selectedCategory == DhikrCategory.SAKINAH_VERSES) {
-                            selectedCategory = DhikrCategory.SAKINAH_VERSES
-                        }
-                        SettingsChip(stringResource(R.string.spiritual_cat_productivity), selectedCategory == DhikrCategory.PRODUCTIVITY) {
-                            selectedCategory = DhikrCategory.PRODUCTIVITY
-                        }
-                        SettingsChip(stringResource(R.string.spiritual_cat_morning), selectedCategory == DhikrCategory.MORNING) {
-                            selectedCategory = DhikrCategory.MORNING
-                        }
-                        SettingsChip(stringResource(R.string.spiritual_cat_evening), selectedCategory == DhikrCategory.EVENING) {
-                            selectedCategory = DhikrCategory.EVENING
+                        if (adhkarProgress.isNotEmpty()) {
+                            IconButton(
+                                onClick = { adhkarProgress = emptyMap() },
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.surfaceElevated)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Refresh,
+                                    contentDescription = stringResource(R.string.adhkar_reset_counts),
+                                    tint = tokens.accent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
 
@@ -422,12 +447,31 @@ fun AdhkarAndPrayerOverlay(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(list, key = { it.id }) { item ->
+                            val target = item.repeatCount.coerceAtLeast(1)
+                            val count = adhkarProgress[item.id] ?: 0
+                            val completed = count >= target
+                            val fraction = (count.toFloat() / target.toFloat()).coerceIn(0f, 1f)
+                            val cardShape = RoundedCornerShape((tokens.cornerRadius.value * 0.75f).dp)
+
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape((tokens.cornerRadius.value * 0.75f).dp))
-                                    .background(tokens.surfaceElevated)
-                                    .border(1.dp, tokens.border, RoundedCornerShape((tokens.cornerRadius.value * 0.75f).dp))
+                                    .clip(cardShape)
+                                    .background(if (completed) tokens.accentSoft else tokens.surfaceElevated)
+                                    .border(
+                                        1.dp,
+                                        if (completed) tokens.accent else tokens.border,
+                                        cardShape
+                                    )
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        val next = if (count >= target) 0 else count + 1
+                                        adhkarProgress = if (next == 0) {
+                                            adhkarProgress - item.id
+                                        } else {
+                                            adhkarProgress + (item.id to next)
+                                        }
+                                    }
                                     .padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -438,6 +482,23 @@ fun AdhkarAndPrayerOverlay(
                                     lineHeight = if (item.isQuran) 34.sp else 25.sp,
                                     color = tokens.textPrimary
                                 )
+                                if (count > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .clip(CircleShape)
+                                            .background(tokens.border)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(fraction)
+                                                .height(4.dp)
+                                                .clip(CircleShape)
+                                                .background(tokens.accent)
+                                        )
+                                    }
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -448,17 +509,20 @@ fun AdhkarAndPrayerOverlay(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(item.source, style = MaterialTheme.typography.labelSmall, color = tokens.accent)
-                                        if (item.repeatCount > 1) {
-                                            Text(
-                                                text = stringResource(R.string.spiritual_repeat_badge, item.repeatCount),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = tokens.textSecondary,
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(tokens.accentSoft)
-                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
-                                        }
+                                        Text(
+                                            text = if (completed) {
+                                                stringResource(R.string.adhkar_done_badge)
+                                            } else {
+                                                stringResource(R.string.adhkar_tap_count, count, target)
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (completed) tokens.onAccent else tokens.textSecondary,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(if (completed) tokens.accent else tokens.accentSoft)
+                                                .padding(horizontal = 9.dp, vertical = 2.dp)
+                                        )
                                     }
                                     IconButton(onClick = { onCopyText(item.arabicText) }, modifier = Modifier.size(32.dp)) {
                                         Icon(Icons.Rounded.ContentCopy, null, tint = tokens.textSecondary, modifier = Modifier.size(16.dp))

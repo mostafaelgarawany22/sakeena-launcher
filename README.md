@@ -12,7 +12,12 @@
 - **English Digits Everywhere (`0-9`)**: All 12 desktop clock styles, Taskbar time & date, Focus screen, Prayer Times, Pomodoro timer, Calculator, and System Monitor always display Western English numerals even on Arabic RTL tablets, with LTR digit ordering (`HH:MM`).
 - **Fixed RTL Desktop Dragging**: Dragging icons or widgets left/right on the desktop now follows physical finger movement in both Arabic RTL and English LTR locales, and repeated drags always update from live coordinates.
 - **Dedicated App Drawer Icon (Swipe-Up Disabled)**: Removed the swipe-up App Drawer gesture by default and added a dedicated App Drawer icon button directly on the Windows 11 Taskbar.
-- **Side Edge Pull Strip (`Nova & Sakina Board`)**: Replaced the second desktop page with a sleek right-edge translucent strip (tap or swipe inward) that slides out the full Adhkar, Prayer Times, Pomodoro, System Monitor, Calculator, and Quick Tasks board while keeping the desktop a single clean Windows 11 page.
+- **Side Edge Pull Strip (`Nova & Sakina Board`)**: Replaced the second desktop page with a sleek edge strip (configurable **Right / Left / Hidden** + opacity slider + 1-tap side flip) that slides out Live Weather, Adhkar, Prayer Times, Pomodoro, System Monitor, Calculator, and Quick Tasks while keeping the desktop a single clean Windows 11 page.
+- **Live Open-Meteo Weather (Zero API Key, Offline Cached)**: Real temperature, feels-like, wind speed, and weather icons for your selected city shown live on the Windows 11 Taskbar, Desktop Weather widget, Side Board, Start Menu, and Focus Screen.
+- **Desktop Folders (Windows 11 Frosted Popup)**: Place 2×2 mini-icon preview folders directly on the desktop grid with inline rename and 1-tap Add/Remove Apps picker.
+- **Lock Desktop Layout & Floating Rounded Taskbar**: 1-tap Desktop Lock toggle (in Desktop menu, Quick Settings, and Settings) plus toggle between Full-Width Windows 11 Taskbar and Floating Rounded Taskbar.
+- **Interactive Adhkar Repeat Counter & Live Breathing Bloom Wallpaper**: Tap Adhkar cards to count repetitions (`3×`/`33×`) with haptic feedback and progress bars, plus subtle live breathing animation for built-in Windows 11 Bloom wallpapers.
+- **Spotlight Instant Calculator, Quick Commands & Hardware Keyboard Shortcuts**: Type math expressions (`25*4+10`) or commands (`clock`/`ساعة`, `wallpaper`/`خلفية`, `lock`/`قفل`) in Global Search, plus Bluetooth keyboard shortcuts (`Meta` = Start Menu, `Ctrl+Space` = Spotlight, `Alt+Tab` = Recents, `Ctrl+B` = Side Board, `Ctrl+F` = Focus, `Esc` = Close).
 
 ## Modules
 

@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -55,6 +56,7 @@ import com.sakeena.core.ui.SakinaTheme
 import com.sakeena.core.ui.StatusBarContrast
 import com.sakeena.launcher.data.GestureActionType
 import com.sakeena.launcher.data.GestureBinding
+import com.sakeena.launcher.data.SideBoardEdge
 import com.sakeena.launcher.iconpacks.IconPackManager
 import com.sakeena.launcher.islamic.AdhkarCatalog
 import com.sakeena.launcher.notifications.SakinaNotificationListener
@@ -63,6 +65,7 @@ import com.sakeena.launcher.phonelink.PhoneLinkSettingsPane
 import com.sakeena.launcher.system.AppCatalog
 import com.sakeena.launcher.system.ContactsSearchHelper
 import com.sakeena.launcher.ui.LauncherViewModel
+import com.sakeena.launcher.ui.desktop.DesktopFolderPopupOverlay
 import com.sakeena.launcher.ui.desktop.DesktopWallpaperLayer
 import com.sakeena.launcher.ui.desktop.DesktopWorkspace
 import com.sakeena.launcher.ui.desktop.FocusScreenOverlay
@@ -71,6 +74,7 @@ import com.sakeena.launcher.ui.drawer.AppDrawerScreen
 import com.sakeena.launcher.ui.miniapps.WidgetsBoardOverlay
 import com.sakeena.launcher.ui.recents.RecentsCarouselOverlay
 import com.sakeena.launcher.ui.search.GlobalSearchOverlay
+import com.sakeena.launcher.ui.search.SpotlightAction
 import com.sakeena.launcher.ui.settings.ClockStudioSettingsPane
 import com.sakeena.launcher.ui.settings.GesturesSettingsPane
 import com.sakeena.launcher.ui.settings.IconPacksSettingsPane
@@ -109,6 +113,14 @@ class MainActivity : ComponentActivity() {
     private lateinit var appWidgetHost: AppWidgetHost
     private var pendingWidgetPage: Int = 0
     private var pendingWidgetId: Int = -1
+    private var hardwareKeyHandler: ((KeyEvent) -> Boolean)? = null
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (hardwareKeyHandler?.invoke(event) == true) return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,6 +142,7 @@ class MainActivity : ComponentActivity() {
             val nowTime by viewModel.nowTime.collectAsState()
             val nowPlaying by viewModel.nowPlaying.collectAsState()
             val telemetry by viewModel.telemetry.collectAsState()
+            val weather by viewModel.weather.collectAsState()
             val dhikrIndex by viewModel.dhikrIndex.collectAsState()
             val currentDhikr = remember(dhikrIndex) {
                 AdhkarCatalog.items[dhikrIndex.coerceIn(0, AdhkarCatalog.items.lastIndex)]
@@ -138,8 +151,52 @@ class MainActivity : ComponentActivity() {
             val toastMessage by viewModel.toastMessage.collectAsState()
 
             var activePanel by remember { mutableStateOf(ActivePanel.NONE) }
+            var openFolderId by remember { mutableStateOf<String?>(null) }
             var settingsSection by remember { mutableStateOf(SettingsSection.THEME) }
             var contactsGranted by remember { mutableStateOf(ContactsSearchHelper.hasContactsPermission(this)) }
+
+            // Hardware Bluetooth / Keyboard Cover Shortcuts (Windows 11 tablet mode)
+            LaunchedEffect(Unit) {
+                hardwareKeyHandler = { event ->
+                    when {
+                        event.keyCode == KeyEvent.KEYCODE_ESCAPE -> {
+                            when {
+                                openFolderId != null -> { openFolderId = null; true }
+                                activePanel != ActivePanel.NONE -> { activePanel = ActivePanel.NONE; true }
+                                else -> false
+                            }
+                        }
+                        event.keyCode == KeyEvent.KEYCODE_META_LEFT || event.keyCode == KeyEvent.KEYCODE_META_RIGHT -> {
+                            openFolderId = null
+                            activePanel = if (activePanel == ActivePanel.START_MENU) ActivePanel.NONE else ActivePanel.START_MENU
+                            true
+                        }
+                        event.keyCode == KeyEvent.KEYCODE_SEARCH ||
+                            (event.keyCode == KeyEvent.KEYCODE_SPACE && (event.isCtrlPressed || event.isAltPressed)) -> {
+                            openFolderId = null
+                            activePanel = ActivePanel.SEARCH
+                            true
+                        }
+                        event.keyCode == KeyEvent.KEYCODE_TAB && event.isAltPressed -> {
+                            openFolderId = null
+                            viewModel.refreshAppsAndStatus()
+                            activePanel = ActivePanel.RECENTS
+                            true
+                        }
+                        event.keyCode == KeyEvent.KEYCODE_B && event.isCtrlPressed -> {
+                            openFolderId = null
+                            activePanel = if (activePanel == ActivePanel.SIDE_BOARD) ActivePanel.NONE else ActivePanel.SIDE_BOARD
+                            true
+                        }
+                        event.keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed -> {
+                            openFolderId = null
+                            activePanel = ActivePanel.FOCUS
+                            true
+                        }
+                        else -> false
+                    }
+                }
+            }
 
             val contactsPermLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission()
@@ -207,7 +264,10 @@ class MainActivity : ComponentActivity() {
             }
 
             BackHandler(enabled = true) {
-                if (activePanel != ActivePanel.NONE) activePanel = ActivePanel.NONE
+                when {
+                    openFolderId != null -> openFolderId = null
+                    activePanel != ActivePanel.NONE -> activePanel = ActivePanel.NONE
+                }
             }
 
             SakinaTheme(config = config.theme) {
@@ -342,11 +402,17 @@ class MainActivity : ComponentActivity() {
                             nowTime = nowTime,
                             nowPlaying = nowPlaying,
                             telemetry = telemetry,
+                            weather = weather,
                             currentDhikr = currentDhikr,
                             iconCacheVersion = iconCacheVersion,
                             appWidgetHost = appWidgetHost,
                             iconLoader = resolveIcon,
                             onLaunchApp = viewModel::launchAppSafely,
+                            onOpenDesktopFolder = { openFolderId = it },
+                            onCreateDesktopFolder = viewModel::createAndAddFolderToDesktop,
+                            onAddExistingFolderToDesktop = viewModel::addExistingFolderToDesktop,
+                            onToggleLockDesktop = viewModel::toggleLockDesktop,
+                            onRefreshWeather = { viewModel.refreshWeather(true) },
                             onMoveItem = viewModel::moveDesktopItem,
                             onResizeItem = viewModel::resizeDesktopItem,
                             onRemoveItem = viewModel::removeDesktopItem,
@@ -399,6 +465,7 @@ class MainActivity : ComponentActivity() {
                             badgeCounts = badgeCounts,
                             nowTime = nowTime,
                             telemetry = telemetry,
+                            weather = weather,
                             iconCacheVersion = iconCacheVersion,
                             iconLoader = resolveIcon,
                             onOpenStartMenu = {
@@ -424,12 +491,20 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    // Side Edge Pull Strip (replaces Desktop Page 2 — tap or swipe inward to open Side Nova Board)
-                    if (activePanel == ActivePanel.NONE) {
+                    // Side Edge Pull Strip (Right / Left / Hidden configurable)
+                    if (activePanel == ActivePanel.NONE && openFolderId == null && config.grid.sideBoardEdge != SideBoardEdge.HIDDEN) {
                         SideBoardEdgeHandle(
+                            edge = config.grid.sideBoardEdge,
+                            handleAlpha = config.grid.sideBoardHandleAlpha,
                             onOpen = { activePanel = ActivePanel.SIDE_BOARD },
                             modifier = Modifier
-                                .align(AbsoluteAlignment.CenterRight)
+                                .align(
+                                    if (config.grid.sideBoardEdge == SideBoardEdge.LEFT) {
+                                        AbsoluteAlignment.CenterLeft
+                                    } else {
+                                        AbsoluteAlignment.CenterRight
+                                    }
+                                )
                                 .padding(bottom = 52.dp)
                         )
                     }
@@ -440,6 +515,8 @@ class MainActivity : ComponentActivity() {
                             installedApps = installedApps,
                             recentApps = recents.recentTasks,
                             badgeCounts = badgeCounts,
+                            nowTime = nowTime,
+                            weather = weather,
                             iconCacheVersion = iconCacheVersion,
                             iconLoader = resolveIcon,
                             onLaunchApp = viewModel::launchAppSafely,
@@ -461,10 +538,13 @@ class MainActivity : ComponentActivity() {
                         ActivePanel.QUICK_SETTINGS -> Windows11QuickSettingsFlyout(
                             nowPlaying = nowPlaying,
                             telemetry = telemetry,
+                            desktopLocked = config.grid.lockDesktop,
                             onMusicPrev = viewModel::musicPrevious,
                             onMusicPlayPause = viewModel::musicPlayPause,
                             onMusicNext = viewModel::musicNext,
                             onVolumeChange = viewModel::setVolumePercent,
+                            onToggleLockDesktop = viewModel::toggleLockDesktop,
+                            onOpenSideBoard = { activePanel = ActivePanel.SIDE_BOARD },
                             onOpenPhoneHub = { activePanel = ActivePanel.HONOR_PHONE },
                             onOpenNovaHub = { activePanel = ActivePanel.SPIRITUAL },
                             onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
@@ -545,15 +625,44 @@ class MainActivity : ComponentActivity() {
                             iconLoader = resolveIcon,
                             onRequestContactsPermission = { contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS) },
                             onLaunchApp = viewModel::launchAppSafely,
+                            onCopyText = viewModel::copyTextWithToast,
+                            onExecuteCommand = { cmd ->
+                                when (cmd) {
+                                    SpotlightAction.OPEN_CLOCK_STUDIO -> {
+                                        settingsSection = SettingsSection.CLOCKS
+                                        activePanel = ActivePanel.SETTINGS
+                                    }
+                                    SpotlightAction.OPEN_WALLPAPER -> {
+                                        settingsSection = SettingsSection.WALLPAPER
+                                        activePanel = ActivePanel.SETTINGS
+                                    }
+                                    SpotlightAction.OPEN_THEME -> {
+                                        settingsSection = SettingsSection.THEME
+                                        activePanel = ActivePanel.SETTINGS
+                                    }
+                                    SpotlightAction.OPEN_SPIRITUAL -> activePanel = ActivePanel.SPIRITUAL
+                                    SpotlightAction.OPEN_SIDE_BOARD -> activePanel = ActivePanel.SIDE_BOARD
+                                    SpotlightAction.OPEN_WIDGETS_BOARD -> activePanel = ActivePanel.WIDGETS_BOARD
+                                    SpotlightAction.OPEN_HONOR_PHONE -> activePanel = ActivePanel.HONOR_PHONE
+                                    SpotlightAction.OPEN_FOCUS -> activePanel = ActivePanel.FOCUS
+                                    SpotlightAction.TOGGLE_LOCK_DESKTOP -> viewModel.toggleLockDesktop()
+                                    SpotlightAction.OPEN_SETTINGS -> {
+                                        settingsSection = SettingsSection.THEME
+                                        activePanel = ActivePanel.SETTINGS
+                                    }
+                                }
+                            },
                             onDismiss = { activePanel = ActivePanel.NONE }
                         )
 
                         ActivePanel.FOCUS -> FocusScreenOverlay(
                             nowTime = nowTime,
                             spiritual = config.spiritual,
+                            weather = weather,
                             currentDhikr = currentDhikr,
                             notifications = notifications,
                             notificationAccessGranted = SakinaNotificationListener.isEnabled(this@MainActivity),
+                            onRefreshWeather = { viewModel.refreshWeather(true) },
                             onCycleDhikr = viewModel::cycleDhikr,
                             onOpenNotificationSettings = { AppCatalog.openNotificationListenerSettings(this@MainActivity) },
                             onReturnToDesktop = { activePanel = ActivePanel.NONE }
@@ -686,13 +795,16 @@ class MainActivity : ComponentActivity() {
                         ActivePanel.NONE -> Unit
                     }
 
-                    // Animated Slide-Out Side Nova & Sakina Board (opened via edge strip)
+                    // Animated Slide-Out Side Nova & Sakina Board (opened via Right or Left edge strip)
                     SideNovaBoardOverlay(
                         visible = activePanel == ActivePanel.SIDE_BOARD,
                         config = config,
                         nowTime = nowTime,
                         telemetry = telemetry,
+                        weather = weather,
                         currentDhikr = currentDhikr,
+                        onRefreshWeather = { viewModel.refreshWeather(true) },
+                        onFlipSideEdge = viewModel::flipSideBoardEdge,
                         onCycleDhikr = viewModel::cycleDhikr,
                         onOpenSpiritualSheet = { activePanel = ActivePanel.SPIRITUAL },
                         onAddQuickTask = viewModel::addQuickTask,
@@ -701,6 +813,27 @@ class MainActivity : ComponentActivity() {
                         onOpenWidgetsBoard = { activePanel = ActivePanel.WIDGETS_BOARD },
                         onDismiss = { activePanel = ActivePanel.NONE }
                     )
+
+                    // Windows 11 Frosted Desktop Folder Popup Overlay
+                    openFolderId?.let { fId ->
+                        val activeFolder = config.folders.firstOrNull { it.id == fId }
+                        if (activeFolder != null) {
+                            DesktopFolderPopupOverlay(
+                                folder = activeFolder,
+                                installedApps = installedApps,
+                                badgeCounts = badgeCounts,
+                                badgesEnabled = config.badgesEnabled,
+                                iconCacheVersion = iconCacheVersion,
+                                iconLoader = resolveIcon,
+                                onLaunchApp = viewModel::launchAppSafely,
+                                onRenameFolder = viewModel::renameFolder,
+                                onToggleAppInFolder = viewModel::toggleAppInFolder,
+                                onDismiss = { openFolderId = null }
+                            )
+                        } else {
+                            openFolderId = null
+                        }
+                    }
 
                     AnimatedVisibility(
                         visible = toastMessage != null,

@@ -64,6 +64,7 @@ import com.sakeena.core.ui.LocalSakinaTokens
 import com.sakeena.launcher.R
 import com.sakeena.launcher.data.LauncherConfig
 import com.sakeena.launcher.system.InstalledAppInfo
+import com.sakeena.launcher.system.LiveWeatherState
 import com.sakeena.launcher.system.RecentTaskEntry
 import com.sakeena.launcher.system.SystemTelemetry
 import com.sakeena.launcher.ui.components.AppIconImage
@@ -73,8 +74,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Authentic Windows 11 Fluent Taskbar:
- * - Left: Widgets Board button
+ * Authentic Windows 11 Fluent Taskbar (supports Full-Width & Floating Rounded modes):
+ * - Left: Windows 11 Widgets & Live Weather pill
  * - Center (or Start-aligned): 4-pane Windows Start Button, Dedicated App Drawer Icon,
  *   Search Pill, Task View, Pinned + Running apps (with Windows 11 glowing underline indicators), Voice Mic
  * - Right (System Tray): Honor Phone Link button, Quick Settings cluster (Wi-Fi/Volume/Battery),
@@ -89,6 +90,7 @@ fun DesktopTaskbar(
     badgeCounts: Map<String, Int>,
     nowTime: LocalTime,
     telemetry: SystemTelemetry,
+    weather: LiveWeatherState,
     iconCacheVersion: Int,
     iconLoader: (String) -> Bitmap?,
     onOpenStartMenu: () -> Unit,
@@ -109,6 +111,7 @@ fun DesktopTaskbar(
     val showBar = !config.grid.dockAutoHide || revealedWhenAutoHide
     val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.US) }
     val dateFmt = remember { DateTimeFormatter.ofPattern("d/M/yyyy", Locale.US) }
+    val isFloating = config.grid.floatingTaskbar
 
     val pinnedApps = remember(config.dockPackages, installedApps, config.grid.dockMaxIcons) {
         config.dockPackages
@@ -161,18 +164,31 @@ fun DesktopTaskbar(
             enter = slideInVertically { it },
             exit = slideOutVertically { it }
         ) {
+            val barShape = RoundedCornerShape(tokens.cornerRadius)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(tokens.dockBackground)
+                    .then(
+                        if (isFloating) {
+                            Modifier
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                                .clip(barShape)
+                                .background(tokens.dockBackground)
+                                .border(1.dp, tokens.border, barShape)
+                        } else {
+                            Modifier.background(tokens.dockBackground)
+                        }
+                    )
             ) {
-                // Luminous Windows 11 top hairline divider
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(tokens.border)
-                )
+                // Luminous Windows 11 top hairline divider (full-width mode)
+                if (!isFloating) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(tokens.border)
+                    )
+                }
 
                 Row(
                     modifier = Modifier
@@ -182,20 +198,36 @@ fun DesktopTaskbar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // LEFT: Windows 11 Widgets Board button
+                    // LEFT: Windows 11 Widgets & Live Weather Pill
                     TaskbarTileButton(onClick = onOpenWidgetsBoard) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.padding(horizontal = 6.dp)
                         ) {
-                            Icon(Icons.Rounded.Widgets, stringResource(R.string.widgets_board_title), tint = tokens.accent, modifier = Modifier.size(20.dp))
-                            Text(
-                                text = stringResource(R.string.taskbar_widgets_short),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = tokens.textPrimary,
-                                maxLines = 1
-                            )
+                            if (weather.tempC != null) {
+                                Icon(
+                                    imageVector = weather.icon(),
+                                    contentDescription = stringResource(R.string.widgets_board_title),
+                                    tint = tokens.accent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = weather.tempLabel(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tokens.textPrimary,
+                                    maxLines = 1
+                                )
+                            } else {
+                                Icon(Icons.Rounded.Widgets, stringResource(R.string.widgets_board_title), tint = tokens.accent, modifier = Modifier.size(20.dp))
+                                Text(
+                                    text = stringResource(R.string.taskbar_widgets_short),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = tokens.textPrimary,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
 

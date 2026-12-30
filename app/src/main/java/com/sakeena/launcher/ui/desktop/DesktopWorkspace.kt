@@ -36,9 +36,13 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.automirrored.rounded.SendToMobile
 import androidx.compose.material.icons.rounded.PushPin
@@ -51,6 +55,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,11 +84,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import com.sakeena.core.ui.LocalSakinaTokens
 import com.sakeena.launcher.R
+import com.sakeena.launcher.data.AppFolder
 import com.sakeena.launcher.data.DesktopItem
 import com.sakeena.launcher.data.DesktopItemType
 import com.sakeena.launcher.data.LauncherConfig
 import com.sakeena.launcher.islamic.DhikrItem
+import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import com.sakeena.launcher.system.InstalledAppInfo
+import com.sakeena.launcher.system.LiveWeatherState
 import com.sakeena.launcher.system.NowPlayingState
 import com.sakeena.launcher.system.SystemTelemetry
 import com.sakeena.launcher.ui.components.LauncherAppTile
@@ -95,9 +103,7 @@ import com.sakeena.launcher.ui.miniapps.StickyNoteWidget
 import com.sakeena.launcher.ui.miniapps.SystemMonitorWidget
 import com.sakeena.launcher.ui.spiritual.BuiltInAdhkarWidget
 import com.sakeena.launcher.ui.spiritual.BuiltInPrayerWidget
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -112,11 +118,17 @@ fun DesktopWorkspace(
     nowTime: LocalTime,
     nowPlaying: NowPlayingState,
     telemetry: SystemTelemetry,
+    weather: LiveWeatherState,
     currentDhikr: DhikrItem,
     iconCacheVersion: Int,
     appWidgetHost: AppWidgetHost?,
     iconLoader: (String) -> Bitmap?,
     onLaunchApp: (String) -> Unit,
+    onOpenDesktopFolder: (String) -> Unit,
+    onCreateDesktopFolder: (page: Int, name: String) -> Unit,
+    onAddExistingFolderToDesktop: (page: Int, folder: AppFolder) -> Unit,
+    onToggleLockDesktop: () -> Unit,
+    onRefreshWeather: () -> Unit,
     onMoveItem: (itemId: String, page: Int, col: Int, row: Int) -> Unit,
     onResizeItem: (itemId: String, spanX: Int, spanY: Int) -> Unit,
     onRemoveItem: (itemId: String) -> Unit,
@@ -158,10 +170,12 @@ fun DesktopWorkspace(
     var resizingItem by remember { mutableStateOf<DesktopItem?>(null) }
     var showDesktopMenu by remember { mutableStateOf(false) }
     var showAddAppDialog by remember { mutableStateOf(false) }
+    var showAddFolderDialog by remember { mutableStateOf(false) }
     var showAddWidgetDialog by remember { mutableStateOf(false) }
 
     val cols = config.grid.desktopCols
     val rows = config.grid.desktopRows
+    val locked = config.grid.lockDesktop
 
     Box(
         modifier = modifier
@@ -304,42 +318,47 @@ fun DesktopWorkspace(
                                 .absoluteOffset { IntOffset(dragOffsetX.roundToInt(), dragOffsetY.roundToInt()) }
                                 .size(width = cellW * clampedSpanX, height = cellH * clampedSpanY)
                                 .padding(4.dp)
-                                .pointerInput(
-                                    item.id,
-                                    pageIndex,
-                                    clampedCol,
-                                    clampedRow,
-                                    clampedSpanX,
-                                    clampedSpanY,
-                                    cols,
-                                    rows,
-                                    cellWPx,
-                                    cellHPx
-                                ) {
-                                    detectDragGestures(
-                                        onDragStart = { isDragging = true },
-                                        onDragCancel = {
-                                            isDragging = false
-                                            dragOffsetX = 0f
-                                            dragOffsetY = 0f
-                                        },
-                                        onDragEnd = {
-                                            if (isDragging && (abs(dragOffsetX) > cellWPx * 0.35f || abs(dragOffsetY) > cellHPx * 0.35f)) {
-                                                val targetCol = (clampedCol + (dragOffsetX / cellWPx).roundToInt()).coerceIn(0, cols - clampedSpanX)
-                                                val targetRow = (clampedRow + (dragOffsetY / cellHPx).roundToInt()).coerceIn(0, rows - clampedSpanY)
-                                                onMoveItem(item.id, pageIndex, targetCol, targetRow)
-                                            }
-                                            isDragging = false
-                                            dragOffsetX = 0f
-                                            dragOffsetY = 0f
-                                        },
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            dragOffsetX += dragAmount.x
-                                            dragOffsetY += dragAmount.y
+                                .then(
+                                    if (!locked) {
+                                        Modifier.pointerInput(
+                                            item.id,
+                                            pageIndex,
+                                            clampedCol,
+                                            clampedRow,
+                                            clampedSpanX,
+                                            clampedSpanY,
+                                            cols,
+                                            rows,
+                                            cellWPx,
+                                            cellHPx,
+                                            locked
+                                        ) {
+                                            detectDragGestures(
+                                                onDragStart = { isDragging = true },
+                                                onDragCancel = {
+                                                    isDragging = false
+                                                    dragOffsetX = 0f
+                                                    dragOffsetY = 0f
+                                                },
+                                                onDragEnd = {
+                                                    if (isDragging && (abs(dragOffsetX) > cellWPx * 0.35f || abs(dragOffsetY) > cellHPx * 0.35f)) {
+                                                        val targetCol = (clampedCol + (dragOffsetX / cellWPx).roundToInt()).coerceIn(0, cols - clampedSpanX)
+                                                        val targetRow = (clampedRow + (dragOffsetY / cellHPx).roundToInt()).coerceIn(0, rows - clampedSpanY)
+                                                        onMoveItem(item.id, pageIndex, targetCol, targetRow)
+                                                    }
+                                                    isDragging = false
+                                                    dragOffsetX = 0f
+                                                    dragOffsetY = 0f
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    dragOffsetX += dragAmount.x
+                                                    dragOffsetY += dragAmount.y
+                                                }
+                                            )
                                         }
-                                    )
-                                }
+                                    } else Modifier
+                                )
                                 .then(
                                     if (isDragging) {
                                         Modifier.border(2.dp, tokens.accent, RoundedCornerShape(tokens.cornerRadius))
@@ -362,6 +381,27 @@ fun DesktopWorkspace(
                                         iconCacheVersion = iconCacheVersion,
                                         iconLoader = iconLoader,
                                         onClick = { onLaunchApp(item.packageName) },
+                                        onLongClick = { menuItemId = item.id },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+
+                                DesktopItemType.FOLDER -> {
+                                    val folderObj = config.folders.firstOrNull { it.id == item.folderId }
+                                    DesktopFolderTile(
+                                        folder = folderObj,
+                                        fallbackLabel = item.label.ifBlank { stringResource(R.string.drawer_folders) },
+                                        installedApps = installedApps,
+                                        badgeCounts = badgeCounts,
+                                        badgesEnabled = config.badgesEnabled,
+                                        iconSize = config.grid.iconSizeDp.dp,
+                                        labelSizeSp = config.grid.labelSizeSp,
+                                        showLabel = config.grid.showLabels,
+                                        iconCacheVersion = iconCacheVersion,
+                                        iconLoader = iconLoader,
+                                        onClick = {
+                                            if (item.folderId.isNotBlank()) onOpenDesktopFolder(item.folderId)
+                                        },
                                         onLongClick = { menuItemId = item.id },
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -432,7 +472,9 @@ fun DesktopWorkspace(
 
                                 DesktopItemType.BUILTIN_WEATHER -> {
                                     BuiltInWeatherWidget(
-                                        onClick = onOpenFocusScreen,
+                                        cityId = config.spiritual.cityId,
+                                        weather = weather,
+                                        onClick = onRefreshWeather,
                                         onLongClick = { menuItemId = item.id }
                                     )
                                 }
@@ -469,22 +511,33 @@ fun DesktopWorkspace(
                                 expanded = menuItemId == item.id,
                                 onDismissRequest = { menuItemId = null }
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.home_menu_move)) },
-                                    leadingIcon = { Icon(Icons.Rounded.OpenWith, null) },
-                                    onClick = {
-                                        movingItem = item
-                                        menuItemId = null
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.home_menu_resize)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Widgets, null) },
-                                    onClick = {
-                                        resizingItem = item
-                                        menuItemId = null
-                                    }
-                                )
+                                if (!locked) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.home_menu_move)) },
+                                        leadingIcon = { Icon(Icons.Rounded.OpenWith, null) },
+                                        onClick = {
+                                            movingItem = item
+                                            menuItemId = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.home_menu_resize)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Widgets, null) },
+                                        onClick = {
+                                            resizingItem = item
+                                            menuItemId = null
+                                        }
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.home_unlock_desktop)) },
+                                        leadingIcon = { Icon(Icons.Rounded.LockOpen, null) },
+                                        onClick = {
+                                            onToggleLockDesktop()
+                                            menuItemId = null
+                                        }
+                                    )
+                                }
                                 if (item.type == DesktopItemType.APP_SHORTCUT && item.packageName.isNotBlank()) {
                                     val pinned = config.dockPackages.contains(item.packageName)
                                     DropdownMenuItem(
@@ -528,14 +581,16 @@ fun DesktopWorkspace(
                                         )
                                     }
                                 }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.home_menu_remove)) },
-                                    leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null) },
-                                    onClick = {
-                                        onRemoveItem(item.id)
-                                        menuItemId = null
-                                    }
-                                )
+                                if (!locked) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.home_menu_remove)) },
+                                        leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null) },
+                                        onClick = {
+                                            onRemoveItem(item.id)
+                                            menuItemId = null
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -592,6 +647,10 @@ fun DesktopWorkspace(
                             showDesktopMenu = false
                             showAddAppDialog = true
                         }
+                        DesktopMenuRow(Icons.Rounded.CreateNewFolder, stringResource(R.string.home_add_folder)) {
+                            showDesktopMenu = false
+                            showAddFolderDialog = true
+                        }
                         DesktopMenuRow(Icons.Rounded.Widgets, stringResource(R.string.widgets_board_title)) {
                             showDesktopMenu = false
                             onOpenWidgetsBoard()
@@ -608,6 +667,13 @@ fun DesktopWorkspace(
                             showDesktopMenu = false
                             onOpenSettings()
                         }
+                        DesktopMenuRow(
+                            if (locked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                            stringResource(if (locked) R.string.home_unlock_desktop else R.string.home_lock_desktop)
+                        ) {
+                            showDesktopMenu = false
+                            onToggleLockDesktop()
+                        }
                         DesktopMenuRow(Icons.Rounded.Add, stringResource(R.string.home_add_page)) {
                             showDesktopMenu = false
                             onAddDesktopPage()
@@ -621,6 +687,60 @@ fun DesktopWorkspace(
                 confirmButton = {
                     TextButton(onClick = { showDesktopMenu = false }) {
                         Text(stringResource(R.string.action_close))
+                    }
+                }
+            )
+        }
+
+        // Add Desktop Folder Dialog (create new or place existing folder)
+        if (showAddFolderDialog) {
+            var newFolderName by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { showAddFolderDialog = false },
+                title = { Text(stringResource(R.string.folder_new_desktop_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.folder_pick_or_create),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.textSecondary
+                        )
+                        OutlinedTextField(
+                            value = newFolderName,
+                            onValueChange = { newFolderName = it },
+                            placeholder = { Text(stringResource(R.string.drawer_folder_name_hint)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (config.folders.isNotEmpty()) {
+                            LazyColumn(
+                                modifier = Modifier.height(140.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                items(config.folders, key = { it.id }) { folder ->
+                                    DesktopMenuRow(Icons.Rounded.Folder, "${folder.name} (${folder.packages.size})") {
+                                        onAddExistingFolderToDesktop(pagerState.currentPage, folder)
+                                        showAddFolderDialog = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = newFolderName.isNotBlank(),
+                        onClick = {
+                            onCreateDesktopFolder(pagerState.currentPage, newFolderName)
+                            showAddFolderDialog = false
+                        }
+                    ) {
+                        Text(stringResource(R.string.action_add))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddFolderDialog = false }) {
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -804,10 +924,15 @@ private fun BuiltInFocusWidget(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BuiltInWeatherWidget(
+    cityId: String,
+    weather: LiveWeatherState,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
     val tokens = LocalSakinaTokens.current
+    val arabic = Locale.getDefault().language.startsWith("ar", ignoreCase = true)
+    val city = remember(cityId) { PrayerTimesCalculator.cityById(cityId) }
+
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -817,15 +942,41 @@ private fun BuiltInWeatherWidget(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Icon(Icons.Rounded.WbSunny, null, tint = tokens.accent, modifier = Modifier.size(24.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(weather.icon(), null, tint = tokens.accent, modifier = Modifier.size(28.dp))
+            Column {
+                Text(
+                    text = "${if (arabic) city.nameAr else city.nameEn} • ${weather.conditionLabel(arabic)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (weather.feelsLikeC != null && weather.windKmh != null) {
+                        stringResource(R.string.weather_feels_like, weather.feelsLikeC, weather.windKmh)
+                    } else {
+                        stringResource(R.string.weather_tap_refresh)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         Text(
-            text = stringResource(R.string.widget_weather_sample),
-            style = MaterialTheme.typography.bodyMedium,
-            color = tokens.textPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            text = weather.tempLabel(),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = tokens.accent
         )
     }
 }

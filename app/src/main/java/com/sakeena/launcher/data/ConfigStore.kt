@@ -91,7 +91,8 @@ class ConfigStore(private val context: Context) {
                 drawerRows = g.drawerRows.coerceIn(4, 8),
                 iconSizeDp = g.iconSizeDp.coerceIn(36, 76),
                 labelSizeSp = g.labelSizeSp.coerceIn(9, 18),
-                dockMaxIcons = g.dockMaxIcons.coerceIn(4, 10)
+                dockMaxIcons = g.dockMaxIcons.coerceIn(4, 10),
+                sideBoardHandleAlpha = g.sideBoardHandleAlpha.coerceIn(0.25f, 1.0f)
             ),
             wallpaper = cfg.wallpaper.copy(
                 blurDp = cfg.wallpaper.blurDp.coerceIn(0f, 25f),

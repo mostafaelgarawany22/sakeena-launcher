@@ -479,8 +479,37 @@ private fun SettingsDetailBody(
             SettingsSwitchRow(stringResource(R.string.grid_center_taskbar), g.centerTaskbarIcons) {
                 onUpdateGrid { cur -> cur.copy(centerTaskbarIcons = it) }
             }
+            SettingsSwitchRow(stringResource(R.string.grid_floating_taskbar), g.floatingTaskbar) {
+                onUpdateGrid { cur -> cur.copy(floatingTaskbar = it) }
+            }
             SettingsSwitchRow(stringResource(R.string.grid_dock_autohide), g.dockAutoHide) {
                 onUpdateGrid { cur -> cur.copy(dockAutoHide = it) }
+            }
+            SettingsSwitchRow(stringResource(R.string.grid_lock_desktop), g.lockDesktop) {
+                onUpdateGrid { cur -> cur.copy(lockDesktop = it) }
+            }
+            HorizontalDivider(color = tokens.border)
+            Text(stringResource(R.string.side_board_edge_label), style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsChip(stringResource(R.string.side_board_edge_right), g.sideBoardEdge == com.sakeena.launcher.data.SideBoardEdge.RIGHT) {
+                    onUpdateGrid { cur -> cur.copy(sideBoardEdge = com.sakeena.launcher.data.SideBoardEdge.RIGHT) }
+                }
+                SettingsChip(stringResource(R.string.side_board_edge_left), g.sideBoardEdge == com.sakeena.launcher.data.SideBoardEdge.LEFT) {
+                    onUpdateGrid { cur -> cur.copy(sideBoardEdge = com.sakeena.launcher.data.SideBoardEdge.LEFT) }
+                }
+                SettingsChip(stringResource(R.string.side_board_edge_hidden), g.sideBoardEdge == com.sakeena.launcher.data.SideBoardEdge.HIDDEN) {
+                    onUpdateGrid { cur -> cur.copy(sideBoardEdge = com.sakeena.launcher.data.SideBoardEdge.HIDDEN) }
+                }
+            }
+            if (g.sideBoardEdge != com.sakeena.launcher.data.SideBoardEdge.HIDDEN) {
+                SettingsSlider(
+                    label = stringResource(R.string.side_board_alpha_label, (g.sideBoardHandleAlpha * 100).roundToInt()),
+                    value = g.sideBoardHandleAlpha,
+                    range = 0.25f..1.0f,
+                    steps = 0
+                ) {
+                    onUpdateGrid { cur -> cur.copy(sideBoardHandleAlpha = it) }
+                }
             }
             HorizontalDivider(color = tokens.border)
             OutlinedButton(onClick = onResetWin11Layout, modifier = Modifier.fillMaxWidth()) {
@@ -574,6 +603,9 @@ private fun SettingsDetailBody(
             }
             SettingsSwitchRow(stringResource(R.string.wallpaper_use_system), wp.useSystemWallpaper) {
                 onUpdateWallpaper { cur -> cur.copy(useSystemWallpaper = it) }
+            }
+            SettingsSwitchRow(stringResource(R.string.wallpaper_ambient_motion), wp.ambientMotion) {
+                onUpdateWallpaper { cur -> cur.copy(ambientMotion = it) }
             }
             Text(stringResource(R.string.wallpaper_crop_mode), style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -22,19 +22,23 @@ import com.sakeena.launcher.data.IconOverrideEntry
 import com.sakeena.launcher.data.LauncherConfig
 import com.sakeena.launcher.data.PhoneLinkConfig
 import com.sakeena.launcher.data.QuickTaskItem
+import com.sakeena.launcher.data.SideBoardEdge
 import com.sakeena.launcher.data.SpiritualConfig
 import com.sakeena.launcher.data.VoiceConfig
 import com.sakeena.launcher.data.WallpaperConfig
 import com.sakeena.launcher.islamic.AdhkarCatalog
+import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import com.sakeena.launcher.notifications.ActiveNotificationItem
 import com.sakeena.launcher.notifications.SakinaNotificationListener
 import com.sakeena.launcher.phonelink.PhoneLinkClient
 import com.sakeena.launcher.phonelink.PhoneLinkState
 import com.sakeena.launcher.system.AppCatalog
 import com.sakeena.launcher.system.InstalledAppInfo
+import com.sakeena.launcher.system.LiveWeatherState
 import com.sakeena.launcher.system.MediaAndSystemHelper
 import com.sakeena.launcher.system.NowPlayingState
 import com.sakeena.launcher.system.SystemTelemetry
+import com.sakeena.launcher.system.WeatherService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +46,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -79,6 +85,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _telemetry = MutableStateFlow(MediaAndSystemHelper.queryTelemetry(application))
     val telemetry: StateFlow<SystemTelemetry> = _telemetry.asStateFlow()
+
+    private val _weather = MutableStateFlow(WeatherService.loadCached(application, "cairo"))
+    val weather: StateFlow<LiveWeatherState> = _weather.asStateFlow()
 
     private val _iconCacheVersion = MutableStateFlow(0)
     val iconCacheVersion: StateFlow<Int> = _iconCacheVersion.asStateFlow()
@@ -119,10 +128,38 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 delay(2000)
             }
         }
+        viewModelScope.launch(Dispatchers.IO) {
+            config.map { it.spiritual.cityId }.distinctUntilChanged().collect { cityId ->
+                val ctx = getApplication<Application>()
+                val city = PrayerTimesCalculator.cityById(cityId)
+                _weather.value = WeatherService.loadCached(ctx, city.id)
+                _weather.value = WeatherService.fetchOrCached(ctx, city, forceRefresh = false)
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                delay(30 * 60_000L)
+                val ctx = getApplication<Application>()
+                val city = PrayerTimesCalculator.cityById(config.value.spiritual.cityId)
+                _weather.value = WeatherService.fetchOrCached(ctx, city, forceRefresh = true)
+            }
+        }
         viewModelScope.launch {
             while (isActive) {
                 delay(180_000L)
                 cycleDhikr()
+            }
+        }
+    }
+
+    fun refreshWeather(force: Boolean = true) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ctx = getApplication<Application>()
+            val city = PrayerTimesCalculator.cityById(config.value.spiritual.cityId)
+            val result = WeatherService.fetchOrCached(ctx, city, forceRefresh = force)
+            _weather.value = result
+            if (force && result.tempC != null) {
+                showToast(ctx.getString(R.string.weather_updated_toast))
             }
         }
     }
@@ -550,10 +587,99 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun createAndAddFolderToDesktop(page: Int, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        val folderId = UUID.randomUUID().toString()
+        viewModelScope.launch {
+            store.update { cfg ->
+                val (c, r) = findFirstFreeCell(cfg, page, 1, 1)
+                cfg.copy(
+                    folders = cfg.folders + AppFolder(folderId, clean),
+                    desktopItems = cfg.desktopItems + DesktopItem(
+                        id = UUID.randomUUID().toString(),
+                        type = DesktopItemType.FOLDER,
+                        page = page,
+                        col = c,
+                        row = r,
+                        spanX = 1,
+                        spanY = 1,
+                        folderId = folderId,
+                        label = clean
+                    )
+                )
+            }
+        }
+    }
+
+    fun addExistingFolderToDesktop(page: Int, folder: AppFolder) {
+        viewModelScope.launch {
+            store.update { cfg ->
+                val (c, r) = findFirstFreeCell(cfg, page, 1, 1)
+                cfg.copy(
+                    desktopItems = cfg.desktopItems + DesktopItem(
+                        id = UUID.randomUUID().toString(),
+                        type = DesktopItemType.FOLDER,
+                        page = page,
+                        col = c,
+                        row = r,
+                        spanX = 1,
+                        spanY = 1,
+                        folderId = folder.id,
+                        label = folder.name
+                    )
+                )
+            }
+        }
+    }
+
+    fun renameFolder(folderId: String, newName: String) {
+        val clean = newName.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            store.update { cfg ->
+                cfg.copy(
+                    folders = cfg.folders.map { if (it.id == folderId) it.copy(name = clean) else it },
+                    desktopItems = cfg.desktopItems.map {
+                        if (it.type == DesktopItemType.FOLDER && it.folderId == folderId) it.copy(label = clean) else it
+                    }
+                )
+            }
+        }
+    }
+
     fun deleteFolder(folderId: String) {
         viewModelScope.launch {
             store.update { cfg ->
-                cfg.copy(folders = cfg.folders.filterNot { it.id == folderId })
+                cfg.copy(
+                    folders = cfg.folders.filterNot { it.id == folderId },
+                    desktopItems = cfg.desktopItems.filterNot { it.type == DesktopItemType.FOLDER && it.folderId == folderId }
+                )
+            }
+        }
+    }
+
+    fun toggleLockDesktop() {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            var lockedNow = false
+            store.update { cfg ->
+                lockedNow = !cfg.grid.lockDesktop
+                cfg.copy(grid = cfg.grid.copy(lockDesktop = lockedNow))
+            }
+            showToast(ctx.getString(if (lockedNow) R.string.home_locked_toast else R.string.home_unlocked_toast))
+        }
+    }
+
+    fun flipSideBoardEdge() {
+        viewModelScope.launch {
+            store.update { cfg ->
+                val next = when (cfg.grid.sideBoardEdge) {
+                    SideBoardEdge.RIGHT -> SideBoardEdge.LEFT
+                    SideBoardEdge.LEFT -> SideBoardEdge.RIGHT
+                    SideBoardEdge.HIDDEN -> SideBoardEdge.RIGHT
+                }
+                cfg.copy(grid = cfg.grid.copy(sideBoardEdge = next))
             }
         }
     }

@@ -1,12 +1,19 @@
 package com.sakeena.launcher.ui.desktop
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -25,12 +32,16 @@ import com.sakeena.launcher.data.WallpaperConfig
 import com.sakeena.launcher.data.WallpaperCropMode
 import com.sakeena.launcher.data.WallpaperPreset
 import java.io.File
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Renders the desktop wallpaper layer:
  * 1. Transparent pass-through when useSystemWallpaper == true
  * 2. User-picked gallery image with parallax page scroll, Fill/Fit crop, blur & dim
  * 3. 10 built-in Windows 11 Bloom, Sakina Aura & user-customizable 2-color gradient wallpapers
+ *    with optional subtle live breathing bloom motion.
  */
 @Composable
 fun DesktopWallpaperLayer(
@@ -82,6 +93,7 @@ fun DesktopWallpaperLayer(
                     customEndHex = config.customEndHex,
                     accent = tokens.accent,
                     parallaxX = parallaxOffset,
+                    ambientMotion = config.ambientMotion,
                     modifier = Modifier
                         .fillMaxSize()
                         .then(blurMod)
@@ -179,13 +191,32 @@ private fun Windows11BloomCanvas(
     customEndHex: String,
     accent: Color,
     parallaxX: Float,
+    ambientMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val phase = if (ambientMotion) {
+        val transition = rememberInfiniteTransition(label = "win11_bloom_motion")
+        val animated by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 16000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "bloom_phase"
+        )
+        animated
+    } else {
+        0f
+    }
+
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val cx = w * 0.52f + parallaxX * 1.4f
-        val cy = h * 0.50f
+        val driftX = if (ambientMotion) sin(phase) * w * 0.025f else 0f
+        val driftY = if (ambientMotion) cos(phase) * h * 0.022f else 0f
+        val cx = w * 0.52f + parallaxX * 1.4f + driftX
+        val cy = h * 0.50f + driftY
 
         val (bgStart, bgMid, bgEnd, petalA, petalB, petalC, aura) = paletteForPreset(
             preset,
@@ -201,24 +232,26 @@ private fun Windows11BloomCanvas(
             )
         )
 
+        val orb1 = Offset(cx + w * 0.14f - driftX * 1.4f, cy - h * 0.16f + driftY)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(aura.copy(alpha = 0.26f), Color.Transparent),
-                center = Offset(cx + w * 0.14f, cy - h * 0.16f),
+                colors = listOf(aura.copy(alpha = 0.28f), Color.Transparent),
+                center = orb1,
                 radius = w * 0.45f
             ),
             radius = w * 0.45f,
-            center = Offset(cx + w * 0.14f, cy - h * 0.16f)
+            center = orb1
         )
 
+        val orb2 = Offset(cx - w * 0.18f + driftX * 1.2f, cy + h * 0.18f - driftY)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(accent.copy(alpha = 0.22f), Color.Transparent),
-                center = Offset(cx - w * 0.18f, cy + h * 0.18f),
+                colors = listOf(accent.copy(alpha = 0.24f), Color.Transparent),
+                center = orb2,
                 radius = w * 0.42f
             ),
             radius = w * 0.42f,
-            center = Offset(cx - w * 0.18f, cy + h * 0.18f)
+            center = orb2
         )
 
         val petal1 = Path().apply {
@@ -238,9 +271,9 @@ private fun Windows11BloomCanvas(
         )
 
         val petal2 = Path().apply {
-            moveTo(cx - w * 0.18f, cy + h * 0.22f)
-            cubicTo(cx - w * 0.06f, cy - h * 0.22f, cx + w * 0.26f, cy - h * 0.22f, cx + w * 0.34f, cy + h * 0.16f)
-            cubicTo(cx + w * 0.16f, cy + h * 0.30f, cx - w * 0.02f, cy + h * 0.30f, cx - w * 0.18f, cy + h * 0.22f)
+            moveTo(cx - w * 0.18f - driftX * 0.6f, cy + h * 0.22f)
+            cubicTo(cx - w * 0.06f, cy - h * 0.22f - driftY * 0.8f, cx + w * 0.26f, cy - h * 0.22f, cx + w * 0.34f, cy + h * 0.16f)
+            cubicTo(cx + w * 0.16f, cy + h * 0.30f, cx - w * 0.02f, cy + h * 0.30f, cx - w * 0.18f - driftX * 0.6f, cy + h * 0.22f)
             close()
         }
         drawPath(

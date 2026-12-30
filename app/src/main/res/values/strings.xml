@@ -414,4 +414,41 @@
     <string name="side_board_title">Nova &amp; Sakina Board</string>
     <string name="side_board_subtitle">Adhkar, Prayers, Timer, Tasks &amp; System Tools</string>
     <string name="side_board_handle_cd">Open Nova &amp; Sakina Side Board</string>
+    <string name="side_board_edge_label">Side Edge Strip Position</string>
+    <string name="side_board_edge_right">Right Edge</string>
+    <string name="side_board_edge_left">Left Edge</string>
+    <string name="side_board_edge_hidden">Hidden</string>
+    <string name="side_board_alpha_label">Side Strip Opacity (%1$d%%)</string>
+    <string name="side_board_flip_edge">Switch Side (Right / Left)</string>
+
+    <!-- v4.1.0 Premium Desktop Features -->
+    <string name="weather_feels_like">Feels like %1$d°C • Wind %2$d km/h</string>
+    <string name="weather_tap_refresh">Tap to refresh live weather</string>
+    <string name="weather_updated_toast">Weather updated</string>
+    <string name="grid_lock_desktop">Lock Desktop Layout</string>
+    <string name="grid_floating_taskbar">Floating Rounded Taskbar</string>
+    <string name="home_lock_desktop">Lock Desktop</string>
+    <string name="home_unlock_desktop">Unlock Desktop</string>
+    <string name="home_locked_toast">Desktop layout is locked — unlock from menu or Settings</string>
+    <string name="home_unlocked_toast">Desktop unlocked</string>
+    <string name="home_add_folder">Add Desktop Folder</string>
+    <string name="folder_new_desktop_title">New Desktop Folder</string>
+    <string name="folder_pick_or_create">Create a new folder or place an existing one on the desktop</string>
+    <string name="folder_rename">Rename Folder</string>
+    <string name="folder_edit_apps">Add / Remove Apps</string>
+    <string name="folder_empty_hint">Tap "Add / Remove Apps" to fill this folder</string>
+    <string name="folder_apps_count">%1$d apps</string>
+    <string name="wallpaper_ambient_motion">Live Breathing Bloom Motion</string>
+    <string name="adhkar_done_badge">Completed ✓</string>
+    <string name="adhkar_tap_count">Tap to count (%1$d / %2$d)</string>
+    <string name="adhkar_reset_counts">Reset Counters</string>
+    <string name="start_greeting_morning">Good Morning</string>
+    <string name="start_greeting_afternoon">Good Afternoon</string>
+    <string name="start_greeting_evening">Good Evening</string>
+    <string name="search_calc_section">Instant Calculator</string>
+    <string name="search_commands_section">Quick Commands</string>
+    <string name="search_copy_result">Tap to copy result</string>
+    <string name="search_spotlight_hint">Search apps, contacts, commands, or type math (e.g. 25*4+10)…</string>
+    <string name="qs_side_board">Side Board</string>
+    <string name="qs_lock_desktop">Lock Desk</string>
 </resources>

@@ -414,4 +414,41 @@
     <string name="side_board_title">لوحة Nova والسكينة</string>
     <string name="side_board_subtitle">الأذكار ومواقيت الصلاة والمؤقت والمهام والنظام</string>
     <string name="side_board_handle_cd">فتح شريط لوحة Nova والسكينة الجانبي</string>
+    <string name="side_board_edge_label">مكان الشريط الجانبي</string>
+    <string name="side_board_edge_right">الحافة اليمنى</string>
+    <string name="side_board_edge_left">الحافة اليسرى</string>
+    <string name="side_board_edge_hidden">مخفي</string>
+    <string name="side_board_alpha_label">شفافية الشريط الجانبي (%1$d%%)</string>
+    <string name="side_board_flip_edge">نقل الجهة (يمين / يسار)</string>
+
+    <!-- v4.1.0 Premium Desktop Features -->
+    <string name="weather_feels_like">المحسوسة %1$d°C • الرياح %2$d كم/س</string>
+    <string name="weather_tap_refresh">اضغط لتحديث الطقس المباشر</string>
+    <string name="weather_updated_toast">تم تحديث الطقس</string>
+    <string name="grid_lock_desktop">قفل تخطيط سطح المكتب</string>
+    <string name="grid_floating_taskbar">شريط مهام عائم بحواف دائرية</string>
+    <string name="home_lock_desktop">قفل سطح المكتب</string>
+    <string name="home_unlock_desktop">فتح قفل سطح المكتب</string>
+    <string name="home_locked_toast">سطح المكتب مقفول — افتح القفل من القائمة أو الإعدادات</string>
+    <string name="home_unlocked_toast">تم فتح قفل سطح المكتب</string>
+    <string name="home_add_folder">إضافة مجلد لسطح المكتب</string>
+    <string name="folder_new_desktop_title">مجلد جديد على سطح المكتب</string>
+    <string name="folder_pick_or_create">أنشئ مجلدًا جديدًا أو أضف مجلدًا موجودًا إلى سطح المكتب</string>
+    <string name="folder_rename">إعادة تسمية المجلد</string>
+    <string name="folder_edit_apps">إضافة / إزالة تطبيقات</string>
+    <string name="folder_empty_hint">اضغط «إضافة / إزالة تطبيقات» لملء المجلد</string>
+    <string name="folder_apps_count">%1$d تطبيقات</string>
+    <string name="wallpaper_ambient_motion">حركة تنفّس هادئة للخلفية</string>
+    <string name="adhkar_done_badge">تم الإنجاز ✓</string>
+    <string name="adhkar_tap_count">اضغط للعد (%1$d / %2$d)</string>
+    <string name="adhkar_reset_counts">تصفير العدّادات</string>
+    <string name="start_greeting_morning">صباح الخير</string>
+    <string name="start_greeting_afternoon">طاب يومك</string>
+    <string name="start_greeting_evening">مساء الخير</string>
+    <string name="search_calc_section">حاسبة فورية</string>
+    <string name="search_commands_section">أوامر سريعة</string>
+    <string name="search_copy_result">اضغط لنسخ النتيجة</string>
+    <string name="search_spotlight_hint">ابحث في التطبيقات أو الأوامر أو اكتب عملية حسابية (مثل 25*4+10)…</string>
+    <string name="qs_side_board">اللوحة الجانبية</string>
+    <string name="qs_lock_desktop">قفل المكتب</string>
 </resources>

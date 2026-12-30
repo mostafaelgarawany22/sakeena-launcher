@@ -5,6 +5,13 @@ import com.sakeena.core.ui.ThemeConfig
 import kotlinx.serialization.Serializable
 
 @Serializable
+enum class SideBoardEdge {
+    RIGHT,
+    LEFT,
+    HIDDEN
+}
+
+@Serializable
 data class GridConfig(
     val desktopCols: Int = 7,
     val desktopRows: Int = 5,
@@ -15,7 +22,11 @@ data class GridConfig(
     val showLabels: Boolean = true,
     val dockMaxIcons: Int = 7,
     val dockAutoHide: Boolean = false,
-    val centerTaskbarIcons: Boolean = true
+    val centerTaskbarIcons: Boolean = true,
+    val floatingTaskbar: Boolean = false,
+    val lockDesktop: Boolean = false,
+    val sideBoardEdge: SideBoardEdge = SideBoardEdge.RIGHT,
+    val sideBoardHandleAlpha: Float = 0.86f
 )
 
 @Serializable
@@ -47,6 +58,7 @@ data class WallpaperConfig(
     val useSystemWallpaper: Boolean = false,
     val cropMode: WallpaperCropMode = WallpaperCropMode.FILL,
     val scrollWithPages: Boolean = true,
+    val ambientMotion: Boolean = true,
     val blurDp: Float = 0f,
     val dimAlpha: Float = 0.08f
 )
@@ -83,6 +95,7 @@ data class ClockConfig(
 @Serializable
 enum class DesktopItemType {
     APP_SHORTCUT,
+    FOLDER,
     BUILTIN_CLOCK,
     BUILTIN_MUSIC,
     BUILTIN_NOTES,
@@ -107,6 +120,7 @@ data class DesktopItem(
     val spanX: Int = 1,
     val spanY: Int = 1,
     val packageName: String = "",
+    val folderId: String = "",
     val label: String = "",
     val appWidgetId: Int = -1
 )

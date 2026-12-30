@@ -27,10 +27,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ViewSidebar
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Phonelink
@@ -77,6 +80,7 @@ import com.sakeena.launcher.data.SpiritualConfig
 import com.sakeena.launcher.islamic.DhikrItem
 import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import com.sakeena.launcher.system.InstalledAppInfo
+import com.sakeena.launcher.system.LiveWeatherState
 import com.sakeena.launcher.system.NowPlayingState
 import com.sakeena.launcher.system.RecentTaskEntry
 import com.sakeena.launcher.system.SystemTelemetry
@@ -225,6 +229,8 @@ fun Windows11StartMenuOverlay(
     installedApps: List<InstalledAppInfo>,
     recentApps: List<RecentTaskEntry>,
     badgeCounts: Map<String, Int>,
+    nowTime: LocalTime,
+    weather: LiveWeatherState,
     iconCacheVersion: Int,
     iconLoader: (String) -> Bitmap?,
     onLaunchApp: (String) -> Unit,
@@ -238,6 +244,13 @@ fun Windows11StartMenuOverlay(
 ) {
     val tokens = LocalSakinaTokens.current
     var query by remember { mutableStateOf("") }
+    val arabic = Locale.getDefault().language.startsWith("ar", ignoreCase = true)
+    val city = remember(config.spiritual.cityId) { PrayerTimesCalculator.cityById(config.spiritual.cityId) }
+    val greetingRes = when (nowTime.hour) {
+        in 5..11 -> R.string.start_greeting_morning
+        in 12..17 -> R.string.start_greeting_afternoon
+        else -> R.string.start_greeting_evening
+    }
 
     val visibleApps = remember(installedApps, config.hiddenPackages, query) {
         installedApps.filter { app ->
@@ -279,9 +292,41 @@ fun Windows11StartMenuOverlay(
                 .background(tokens.drawerBackground)
                 .border(1.dp, tokens.border, RoundedCornerShape(tokens.cornerRadius))
                 .clickable(enabled = false) {}
-                .padding(top = 18.dp, start = 20.dp, end = 20.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(top = 16.dp, start = 20.dp, end = 20.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Ambient Greeting + Live Weather Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(greetingRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.textPrimary
+                )
+                if (weather.tempC != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(tokens.accentSoft)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(weather.icon(), null, tint = tokens.accent, modifier = Modifier.size(15.dp))
+                        Text(
+                            text = "${if (arabic) city.nameAr else city.nameEn} • ${weather.tempLabel()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tokens.textPrimary
+                        )
+                    }
+                }
+            }
+
             // Search Bar inside Windows 11 Start Menu
             OutlinedTextField(
                 value = query,
@@ -322,7 +367,7 @@ fun Windows11StartMenuOverlay(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(230.dp)
+                    .height(220.dp)
             ) {
                 items(pinned, key = { it.packageName }) { app ->
                     LauncherAppTile(
@@ -446,16 +491,19 @@ fun Windows11StartMenuOverlay(
 
 /**
  * Windows 11 Quick Settings Flyout anchored above the System Tray:
- * Live Music Player + 6 Fluent Action Tiles + Media Volume Slider + Telemetry footer.
+ * Live Music Player + 8 Fluent Action Tiles (including Side Board & Lock Desktop) + Volume + Telemetry.
  */
 @Composable
 fun Windows11QuickSettingsFlyout(
     nowPlaying: NowPlayingState,
     telemetry: SystemTelemetry,
+    desktopLocked: Boolean,
     onMusicPrev: () -> Unit,
     onMusicPlayPause: () -> Unit,
     onMusicNext: () -> Unit,
     onVolumeChange: (Int) -> Unit,
+    onToggleLockDesktop: () -> Unit,
+    onOpenSideBoard: () -> Unit,
     onOpenPhoneHub: () -> Unit,
     onOpenNovaHub: () -> Unit,
     onOpenFocusScreen: () -> Unit,
@@ -478,7 +526,7 @@ fun Windows11QuickSettingsFlyout(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 380.dp)
+                .widthIn(max = 396.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(tokens.cornerRadius))
                 .background(tokens.drawerBackground)
@@ -549,7 +597,7 @@ fun Windows11QuickSettingsFlyout(
                 }
             }
 
-            // 2x3 Windows 11 Quick Action Tiles
+            // 2x4 Windows 11 Quick Action Tiles
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickTile(
                     icon = Icons.Rounded.Wifi,
@@ -572,6 +620,13 @@ fun Windows11QuickSettingsFlyout(
                     onClick = { onDismiss(); onOpenPhoneHub() },
                     modifier = Modifier.weight(1f)
                 )
+                QuickTile(
+                    icon = Icons.AutoMirrored.Rounded.ViewSidebar,
+                    label = stringResource(R.string.qs_side_board),
+                    active = false,
+                    onClick = { onDismiss(); onOpenSideBoard() },
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -587,6 +642,13 @@ fun Windows11QuickSettingsFlyout(
                     label = stringResource(R.string.focus_screen_title),
                     active = false,
                     onClick = { onDismiss(); onOpenFocusScreen() },
+                    modifier = Modifier.weight(1f)
+                )
+                QuickTile(
+                    icon = if (desktopLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                    label = stringResource(R.string.qs_lock_desktop),
+                    active = desktopLocked,
+                    onClick = { onToggleLockDesktop() },
                     modifier = Modifier.weight(1f)
                 )
                 QuickTile(
