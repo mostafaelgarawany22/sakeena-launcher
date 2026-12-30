@@ -136,3 +136,70 @@ fun LauncherAppTile(
         }
     }
 }
+
+@Composable
+fun AppIconImage(
+    packageName: String,
+    label: String,
+    iconSize: Dp,
+    badgeCount: Int,
+    iconCacheVersion: Int,
+    iconLoader: (String) -> Bitmap? = { null },
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val tokens = LocalSakinaTokens.current
+    var bitmap by remember(packageName, iconCacheVersion) { mutableStateOf<Bitmap?>(null) }
+
+    LaunchedEffect(packageName, iconCacheVersion) {
+        bitmap = withContext(Dispatchers.IO) {
+            iconLoader(packageName) ?: AppCatalog.loadSystemIconBitmap(context, packageName)
+        }
+    }
+
+    val iconShape = RoundedCornerShape((iconSize.value * 0.24f).coerceIn(5f, 14f).dp)
+
+    Box(modifier = modifier, contentAlignment = Alignment.TopEnd) {
+        Box(
+            modifier = Modifier
+                .size(iconSize)
+                .clip(iconShape)
+                .background(tokens.surfaceElevated.copy(alpha = 0.7f)),
+            contentAlignment = Alignment.Center
+        ) {
+            val bmp = bitmap
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = label,
+                    modifier = Modifier
+                        .size(iconSize - 2.dp)
+                        .clip(iconShape)
+                )
+            } else {
+                Text(
+                    text = label.take(1).uppercase(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tokens.accent
+                )
+            }
+        }
+        if (badgeCount > 0) {
+            Box(
+                modifier = Modifier
+                    .offset(x = 3.dp, y = (-3).dp)
+                    .clip(CircleShape)
+                    .background(tokens.badgeBg)
+                    .padding(horizontal = 4.dp, vertical = 0.5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (badgeCount > 99) "99+" else "$badgeCount",
+                    color = tokens.badgeText,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}

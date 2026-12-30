@@ -82,7 +82,15 @@ import com.sakeena.launcher.data.DesktopItemType
 import com.sakeena.launcher.data.LauncherConfig
 import com.sakeena.launcher.islamic.DhikrItem
 import com.sakeena.launcher.system.InstalledAppInfo
+import com.sakeena.launcher.system.NowPlayingState
+import com.sakeena.launcher.system.SystemTelemetry
 import com.sakeena.launcher.ui.components.LauncherAppTile
+import com.sakeena.launcher.ui.miniapps.MiniCalculatorWidget
+import com.sakeena.launcher.ui.miniapps.MusicControllerWidget
+import com.sakeena.launcher.ui.miniapps.PomodoroWidget
+import com.sakeena.launcher.ui.miniapps.QuickTasksWidget
+import com.sakeena.launcher.ui.miniapps.StickyNoteWidget
+import com.sakeena.launcher.ui.miniapps.SystemMonitorWidget
 import com.sakeena.launcher.ui.spiritual.BuiltInAdhkarWidget
 import com.sakeena.launcher.ui.spiritual.BuiltInPrayerWidget
 import java.time.LocalDate
@@ -100,6 +108,8 @@ fun DesktopWorkspace(
     installedApps: List<InstalledAppInfo>,
     badgeCounts: Map<String, Int>,
     nowTime: LocalTime,
+    nowPlaying: NowPlayingState,
+    telemetry: SystemTelemetry,
     currentDhikr: DhikrItem,
     iconCacheVersion: Int,
     appWidgetHost: AppWidgetHost?,
@@ -116,8 +126,18 @@ fun DesktopWorkspace(
     onOpenAppInfo: (String) -> Unit,
     onOpenIconOverride: (String) -> Unit,
     onSendToPhone: (String) -> Unit,
+    onMusicPrev: () -> Unit,
+    onMusicPlayPause: () -> Unit,
+    onMusicNext: () -> Unit,
+    onSaveStickyNote: (String) -> Unit,
+    onAddQuickTask: (String) -> Unit,
+    onToggleQuickTask: (String) -> Unit,
+    onDeleteQuickTask: (String) -> Unit,
     onCycleDhikr: () -> Unit,
     onOpenSpiritualSheet: () -> Unit,
+    onOpenClockStudio: () -> Unit,
+    onOpenWallpaperSettings: () -> Unit,
+    onOpenWidgetsBoard: () -> Unit,
     onOpenFocusScreen: () -> Unit,
     onOpenSettings: () -> Unit,
     onGestureSwipeUp: () -> Unit,
@@ -330,9 +350,57 @@ fun DesktopWorkspace(
                                 }
 
                                 DesktopItemType.BUILTIN_CLOCK -> {
-                                    BuiltInClockWidget(
+                                    CustomizableDesktopClock(
+                                        clock = config.clock,
                                         nowTime = nowTime,
-                                        onClick = onOpenFocusScreen,
+                                        onClick = onOpenClockStudio,
+                                        onLongClick = { menuItemId = item.id }
+                                    )
+                                }
+
+                                DesktopItemType.BUILTIN_MUSIC -> {
+                                    MusicControllerWidget(
+                                        nowPlaying = nowPlaying,
+                                        onPrev = onMusicPrev,
+                                        onPlayPause = onMusicPlayPause,
+                                        onNext = onMusicNext,
+                                        onOpenPlayerOrSettings = {
+                                            if (nowPlaying.packageName.isNotBlank()) onLaunchApp(nowPlaying.packageName)
+                                            else onMusicPlayPause()
+                                        },
+                                        onLongClick = { menuItemId = item.id }
+                                    )
+                                }
+
+                                DesktopItemType.BUILTIN_NOTES -> {
+                                    StickyNoteWidget(
+                                        noteText = config.miniApps.stickyNoteText,
+                                        onSaveNote = onSaveStickyNote,
+                                        onLongClick = { menuItemId = item.id }
+                                    )
+                                }
+
+                                DesktopItemType.BUILTIN_POMODORO -> {
+                                    PomodoroWidget(onLongClick = { menuItemId = item.id })
+                                }
+
+                                DesktopItemType.BUILTIN_CALCULATOR -> {
+                                    MiniCalculatorWidget(onLongClick = { menuItemId = item.id })
+                                }
+
+                                DesktopItemType.BUILTIN_TASKS -> {
+                                    QuickTasksWidget(
+                                        tasks = config.miniApps.tasks,
+                                        onAddTask = onAddQuickTask,
+                                        onToggleTask = onToggleQuickTask,
+                                        onDeleteTask = onDeleteQuickTask,
+                                        onLongClick = { menuItemId = item.id }
+                                    )
+                                }
+
+                                DesktopItemType.BUILTIN_SYSTEM -> {
+                                    SystemMonitorWidget(
+                                        telemetry = telemetry,
                                         onLongClick = { menuItemId = item.id }
                                     )
                                 }
@@ -504,9 +572,21 @@ fun DesktopWorkspace(
                             showDesktopMenu = false
                             showAddAppDialog = true
                         }
-                        DesktopMenuRow(Icons.Rounded.Widgets, stringResource(R.string.home_add_widget)) {
+                        DesktopMenuRow(Icons.Rounded.Widgets, stringResource(R.string.widgets_board_title)) {
                             showDesktopMenu = false
-                            showAddWidgetDialog = true
+                            onOpenWidgetsBoard()
+                        }
+                        DesktopMenuRow(Icons.Rounded.Schedule, stringResource(R.string.settings_cat_clocks)) {
+                            showDesktopMenu = false
+                            onOpenClockStudio()
+                        }
+                        DesktopMenuRow(Icons.Rounded.Image, stringResource(R.string.home_change_wallpaper)) {
+                            showDesktopMenu = false
+                            onOpenWallpaperSettings()
+                        }
+                        DesktopMenuRow(Icons.Rounded.Settings, stringResource(R.string.home_customize_colors)) {
+                            showDesktopMenu = false
+                            onOpenSettings()
                         }
                         DesktopMenuRow(Icons.Rounded.Add, stringResource(R.string.home_add_page)) {
                             showDesktopMenu = false
@@ -515,10 +595,6 @@ fun DesktopWorkspace(
                         DesktopMenuRow(Icons.Rounded.CenterFocusStrong, stringResource(R.string.home_open_focus)) {
                             showDesktopMenu = false
                             onOpenFocusScreen()
-                        }
-                        DesktopMenuRow(Icons.Rounded.Settings, stringResource(R.string.settings_title)) {
-                            showDesktopMenu = false
-                            onOpenSettings()
                         }
                     }
                 },
@@ -665,31 +741,6 @@ private fun DesktopMenuRow(
     ) {
         Icon(icon, null, tint = LocalSakinaTokens.current.accent, modifier = Modifier.size(20.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun BuiltInClockWidget(
-    nowTime: LocalTime,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit
-) {
-    val tokens = LocalSakinaTokens.current
-    val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
-    val dateFmt = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(tokens.cornerRadius))
-            .background(tokens.surface)
-            .border(1.dp, tokens.border, RoundedCornerShape(tokens.cornerRadius))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(nowTime.format(timeFmt), style = MaterialTheme.typography.displaySmall, color = tokens.textPrimary)
-        Text(LocalDate.now().format(dateFmt), style = MaterialTheme.typography.bodySmall, color = tokens.accent)
     }
 }
 

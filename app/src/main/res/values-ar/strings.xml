@@ -291,4 +291,122 @@
     <string name="spiritual_tasbih_tap">اضغط للتسبيح</string>
     <string name="spiritual_tasbih_reset">تصفير العدّاد</string>
     <string name="spiritual_copied_toast">تم النسخ إلى الحافظة</string>
+
+    <!-- Extra Bundled Fonts -->
+    <string name="theme_font_cairo">القاهرة (Cairo عصري)</string>
+    <string name="theme_font_tajawal">تجوال (Tajawal هادئ)</string>
+    <string name="theme_font_ruqaa">عارف رقعة (خط عربي)</string>
+    <string name="theme_font_kufi">ريم كوفي (كوفي حديث)</string>
+    <string name="theme_font_orbitron">أوربيترون (رقمي مستقبلي)</string>
+    <string name="theme_font_playfair">بلاي فير (كلاسيكي فاخر)</string>
+    <string name="theme_font_jetbrains">JetBrains Mono</string>
+
+    <!-- Built-in Windows 11 Bloom & Sakina Wallpapers -->
+    <string name="wallpaper_presets_label">خلفيات ويندوز 11 وسكينة المدمجة</string>
+    <string name="wallpaper_preset_win11_dark">ويندوز 11 داكن (Bloom)</string>
+    <string name="wallpaper_preset_sakina_emerald">زمرد سكينة الهادئ</string>
+    <string name="wallpaper_preset_win11_light">ويندوز 11 فاتح</string>
+    <string name="wallpaper_preset_midnight">شفق منتصف الليل</string>
+    <string name="wallpaper_preset_warm_sand">أفق الرمال الدافئ</string>
+
+    <!-- Windows 11 Shell & Taskbar -->
+    <string name="grid_center_taskbar">توسيط أيقونات شريط المهام (نمط ويندوز 11)</string>
+    <string name="grid_reset_win11_layout">تطبيق تخطيط ويندوز 11 + Nova الافتراضي</string>
+    <string name="grid_reset_layout_toast">تم تطبيق تخطيط ويندوز 11 + Nova</string>
+    <string name="taskbar_widgets_short">ويدجت</string>
+    <string name="taskbar_search_short">بحث</string>
+    <string name="start_search_placeholder">ابحث في التطبيقات والويدجت والإعدادات…</string>
+    <string name="start_pinned_title">المثبتة</string>
+    <string name="start_all_apps">كل التطبيقات</string>
+    <string name="start_recommended_title">مقترحة ومستخدمة مؤخرًا</string>
+    <string name="qs_wifi">واي فاي</string>
+    <string name="qs_bluetooth">بلوتوث</string>
+    <string name="qs_honor_connect">ربط هونور</string>
+    <string name="qs_adhkar">أذكار Nova</string>
+
+    <!-- Clock Studio (7 Styles) -->
+    <string name="settings_cat_clocks">أشكال الساعات و Nova</string>
+    <string name="clock_studio_open">تخصيص شكل الساعة والخط…</string>
+    <string name="clock_style_label">تصميم ساعة سطح المكتب</string>
+    <string name="clock_font_label">خط الساعة</string>
+    <string name="clock_scale_label">حجم الساعة (%1$d%%)</string>
+    <string name="clock_transparent_bg">ساعة عائمة شفافة (بدون صندوق خلفية)</string>
+    <string name="clock_show_seconds">إظهار الثواني</string>
+    <string name="clock_use_24h">نظام 24 ساعة</string>
+    <string name="clock_use_accent">استخدام لون تمييز الثيم</string>
+    <string name="clock_color_label">لون خط الساعة المخصص</string>
+    <string name="clock_style_hero">ويندوز 11 عائمة</string>
+    <string name="clock_style_nova_glass">زجاج Nova</string>
+    <string name="clock_style_analog">عقارب كلاسيكية</string>
+    <string name="clock_style_flip">ساعة Flip</string>
+    <string name="clock_style_vertical">عمودية أنيقة</string>
+    <string name="clock_style_neon">نيون رقمي</string>
+    <string name="clock_style_calligraphy">خط عربي وهجري</string>
+
+    <!-- Mini-Apps & Widgets Board -->
+    <string name="widgets_board_title">الويدجت والتطبيقات المصغّرة</string>
+    <string name="widgets_board_subtitle">اضغط على أي تطبيق مصغّر لإضافته لسطح المكتب فورًا</string>
+    <string name="mini_music_title">مشغّل الموسيقى</string>
+    <string name="mini_music_ready">التحكم بالصوت جاهز</string>
+    <string name="mini_music_subtitle">شغّل أي تطبيق صوتي للتحكم فيه من هنا</string>
+    <string name="mini_notes_title">ملاحظات لاصقة</string>
+    <string name="mini_notes_placeholder">اضغط لكتابة ملاحظة سريعة على سطح المكتب…</string>
+    <string name="mini_pomodoro_title">مؤقت التركيز</string>
+    <string name="mini_pomodoro_focus">تركيز 25 د</string>
+    <string name="mini_pomodoro_break">راحة 5 د</string>
+    <string name="mini_calc_title">آلة حاسبة</string>
+    <string name="mini_calc_open">فتح الأرقام</string>
+    <string name="mini_tasks_title">مهام سريعة</string>
+    <string name="mini_tasks_empty">اضغط لإضافة مهامك اليومية…</string>
+    <string name="mini_tasks_hint">مهمة جديدة…</string>
+    <string name="mini_system_title">مراقب النظام</string>
+    <string name="mini_system_ram">الرام %1$d%%</string>
+    <string name="mini_system_storage">متاح %1$s جيجا</string>
+    <string name="widget_desc_clock">7 أشكال ساعات مع 11 خطًا وتخصيص كامل</string>
+    <string name="widget_desc_music">تحكم مباشر في سبوتيفاي ويوتيوب وأي صوت يعمل</string>
+    <string name="widget_desc_adhkar">آيات السكينة وأذكار متجددة بخط المصحف</string>
+    <string name="widget_desc_prayer">مواقيت الصلاة أوفلاين والتاريخ الهجري</string>
+    <string name="widget_desc_notes">ثبّت ملاحظاتك السريعة على سطح المكتب</string>
+    <string name="widget_desc_pomodoro">مؤقت بومودورو حي للتركيز والراحة</string>
+    <string name="widget_desc_calc">آلة حاسبة مصغّرة سريعة على سطح المكتب</string>
+    <string name="widget_desc_tasks">قائمة مهام يومية بعلامات إنجاز</string>
+    <string name="widget_desc_system">نسبة البطارية والرام والمساحة الفارغة مباشرة</string>
+    <string name="widget_desc_weather">ملخص طقس هادئ ومختصر</string>
+    <string name="widget_desc_focus">اختصار فوري لشاشة التركيز الهادئة</string>
+    <string name="widget_desc_android">إضافة ويدجت من أي تطبيق مثبت على التابلت</string>
+
+    <!-- Honor Smart Control / HONOR Connect Hub -->
+    <string name="honor_hub_title">التحكم الذكي لهونور وربط الهاتف</string>
+    <string name="honor_hub_subtitle">الربط الأصلي HONOR Connect / MagicRing بين Honor Pad X9 و Honor 60</string>
+    <string name="honor_tab_native">التحكم الذكي لهونور</string>
+    <string name="honor_tab_wifi_bridge">جسر الواي فاي (بديل)</string>
+    <string name="honor_native_desc">يعتمد مباشرة على نظام التحكم الذكي وHONOR Connect (MagicRing والتزامن بين عدة شاشات) المدمج في تابلت هونور لعرض شاشة التليفون ونقل الملفات والرد على المكالمات بسلاسة.</string>
+    <string name="honor_launch_smart_control">فتح التحكم الذكي / HONOR Connect</string>
+    <string name="honor_wireless_projection">العرض اللاسلكي</string>
+    <string name="honor_detected_services">خدمات هونور المكتشفة على التابلت</string>
+    <string name="honor_steps_guide">خطوات ربط Honor Pad X9 مع Honor 60:\n1. سجّل الدخول بنفس حساب HONOR ID على الجهازين.\n2. فعّل الواي فاي والبلوتوث على التابلت والتليفون.\n3. اضغط «فتح التحكم الذكي / HONOR Connect» بالأعلى لفتح MagicRing أو التزامن بين عدة شاشات.</string>
+
+    <!-- Extra Clock Styles (12 Total), Wallpapers (10 Total) & Quick Color Moods -->
+    <string name="clock_secondary_color_label">لون التمييز الثانوي للساعة</string>
+    <string name="clock_style_ring">حلقة دائرية</string>
+    <string name="clock_style_duotone">لونان متدرجان</string>
+    <string name="clock_style_kufi">كوفي هندسي</string>
+    <string name="clock_style_matrix">مصفوفة رقمية</string>
+    <string name="clock_style_wide">بطاقة زجاج عريضة</string>
+    <string name="wallpaper_preset_ocean">محيط زجاجي عميق</string>
+    <string name="wallpaper_preset_rose">كوارتز وردي</string>
+    <string name="wallpaper_preset_gold_noir">أسود وذهبي ملكي</string>
+    <string name="wallpaper_preset_forest">ضباب الغابة الهادئ</string>
+    <string name="wallpaper_preset_custom">تدرج لوني مخصص</string>
+    <string name="wallpaper_custom_color1">لون الخلفية الأول</string>
+    <string name="wallpaper_custom_color2">لون الخلفية الثاني</string>
+    <string name="theme_quick_moods">ثيمات ألوان بضغطة واحدة</string>
+    <string name="theme_mood_win11">أزرق ويندوز 11</string>
+    <string name="theme_mood_sakina">فيروزي سكينة</string>
+    <string name="theme_mood_light">فاتح ثلجي</string>
+    <string name="theme_mood_gold">أسود وذهبي</string>
+    <string name="theme_mood_rose">وردي مخملي</string>
+    <string name="theme_mood_violet">بنفسجي ليلي</string>
+    <string name="home_change_wallpaper">تغيير الخلفية</string>
+    <string name="home_customize_colors">تحديد الألوان والثيم</string>
 </resources>

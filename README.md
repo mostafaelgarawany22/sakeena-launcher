@@ -1,24 +1,31 @@
-# Sakina (سكينة) — v3.0.0 Desktop-Class Android Tablet Launcher
+# Sakina (سكينة) — v4.0.0 Windows 11 + Nova Tablet Launcher
 
-**Sakina (سكينة)** is a desktop-class Android tablet launcher built from scratch with **Kotlin**, **Jetpack Compose**, **Material 3**, and **Gradle Kotlin DSL** (`minSdk 28`, `targetSdk 35`, `applicationId = com.sakeena.launcher`, `versionName = 3.0.0`, `versionCode = 3`).
+**Sakina (سكينة)** is a Windows 11 + Nova desktop-class Android tablet launcher built with **Kotlin**, **Jetpack Compose**, **Material 3**, and **Gradle Kotlin DSL** (`minSdk 28`, `targetSdk 35`, `applicationId = com.sakeena.launcher`, `versionName = 4.0.0`, `versionCode = 4`).
 
-## Direct Downloads (`v3.0.0`)
+## Direct Downloads (`v4.0.0`)
 
-- **Tablet Launcher (`com.sakeena.launcher`):** [Download SakinaLauncher-v3.0.0.apk](https://github.com/mostafaelgarawany22/sakeena-launcher/raw/main/releases/SakinaLauncher-v3.0.0.apk)
+- **Tablet Launcher (`com.sakeena.launcher`, v4.0.0):** [Download SakinaLauncher-v4.0.0.apk](https://github.com/mostafaelgarawany22/sakeena-launcher/raw/main/releases/SakinaLauncher-v4.0.0.apk)
 - **Optional Phone Companion (`com.sakeena.companion`):** [Download SakinaCompanion-v3.0.0.apk](https://github.com/mostafaelgarawany22/sakeena-launcher/raw/main/releases/SakinaCompanion-v3.0.0.apk)
 
 ## Modules
 
-- `:core-ui` — Standalone theme engine (`ThemeConfig`, `SakinaTheme`, live preview card, hex + preset color picker, JSON theme import/export codec, bundled Arabic & serif fonts).
+- `:core-ui` — Standalone Windows 11 Mica/Fluent theme engine (`ThemeConfig`, `SakinaTheme`, live preview card, hex + preset color picker, JSON theme import/export codec, and **11 bundled Arabic & Display font families**).
 - `:app` — Main tablet launcher (`com.sakeena.launcher`), registered as a system `HOME` app (`MAIN` + `HOME` + `DEFAULT`, `launchMode="singleTask"`, `stateNotNeeded="true"`).
-- `:companion` — Separate optional Android companion phone app (`com.sakeena.companion`) with a `NotificationListenerService` and foreground RFC 6455 WebSocket server for mirroring phone notifications to the tablet over local Wi-Fi.
+- `:companion` — Separate optional Android companion phone app (`com.sakeena.companion`) as a Wi-Fi fallback alongside **HONOR Smart Control / HONOR Connect / MagicRing**.
 
-## Highlights
+## Highlights (`v4.0.0`)
 
-1. **Desktop Workspace**
-   - Multi-page desktop grid (independent rows & columns from `4×4` to `8×8`), free cell placement, drag-to-rearrange, resizable built-in widgets (Clock, Adhkar & Verses, Prayer Times & Hijri, Focus shortcut, Weather) plus real Android `AppWidgetHost` system widgets, long-press menus (Move, Resize, Pin to Dock, Icon Override, App Info, Send to Phone, Remove), and page indicators.
-   - Calm top desktop Adhkar & Next Prayer bar (toggleable in Settings) displaying rotating Quranic verses in `Amiri Quran` script, authentic Adhkar/duas, interactive Tasbih counter, and offline prayer times (Egyptian General Authority of Survey default + 15 Egyptian & Arab cities).
-   - Custom wallpaper picker, system wallpaper toggle, Fill/Fit crop mode, per-page scroll or static wallpaper, plus live blur and dim sliders.
+1. **Authentic Windows 11 Shell + Subtle Sakina Touch**
+   - Full-width translucent **Windows 11 Fluent Taskbar** with Widgets Board button, 4-pane luminous **Start Button**, Search pill, Task View, centered/aligned Pinned + Running apps (with glowing Windows 11 active underline indicators), Voice Mic, Honor Connect button, Quick Settings cluster (Wi-Fi/Volume/Battery), and stacked Time/Date.
+   - Floating **Windows 11 Start Menu** (search bar, pinned grid, All Apps, recommended/recent apps, quick footer) and **Windows 11 Quick Settings Flyout** (live Music Player, Volume slider, Wi-Fi/Bluetooth/HONOR Connect/Focus/Adhkar tiles).
+   - **10 Built-in Windows 11 Bloom & Sakina Aura wallpapers** (with visual thumbnails + user-customizable 2-color gradient wallpaper) + gallery picker, system wallpaper, blur & dim sliders.
+2. **Nova Floating Top Bar & 12 Customizable Desktop Clock Styles**
+   - Slim centered **Nova Floating Bar** at top of desktop showing live Now-Playing Music controls or calmly rotating Quranic verses (`Amiri Quran`) + Next Prayer countdown, expanding on tap into the full Adhkar, Tasbih & Prayer Times Hub.
+   - **Clock Studio (12 styles + 11 fonts):** `Win 11 Hero`, `Nova Glass Pill`, `Analog Dial`, `Flip Clock`, `Vertical Editorial`, `Neon Cyber`, `Arabic Calligraphy`, `Minimal Ring`, `Split Duotone`, `Kufi Geometric`, `Binary Matrix`, and `Wide Glass Bar` — with live preview, primary + secondary custom color pickers, size scale, transparency toggle, seconds, and 12h/24h format.
+3. **Real Music Controller & 6 Desktop Mini-Apps**
+   - **Music Controller** (`MediaSessionManager` + universal `AudioManager` media key fallback), **Sticky Notes**, **Pomodoro Focus Timer**, **Mini Calculator**, **Quick Tasks Checklist**, and **System Monitor** (live Battery %, RAM %, Free Storage GB) — plus the **Windows 11 Widgets Board** to add any mini-app or real Android system widget (`AppWidgetHost`).
+4. **HONOR Smart Control / HONOR Connect Phone Hub**
+   - Built directly around Honor's native **HONOR Smart Control / HONOR Connect / MagicRing / Multi-Screen Collaboration** (auto-discovers installed Honor Connect services on Honor Pad X9 + 1-tap Wireless Projection & Bluetooth shortcuts), with the optional Wi-Fi Companion Bridge in a secondary tab.
 2. **Taskbar (Bottom Dock), App Drawer, Recents & Search**
    - Bottom taskbar with search pill on the left, pinned + running apps in the center, floating mic button, live clock on the right, and auto-hide option.
    - Paged alphabetical App Drawer opened by swiping up from the dock (or desktop swipe-up gesture), with search, custom folders, and hidden apps.

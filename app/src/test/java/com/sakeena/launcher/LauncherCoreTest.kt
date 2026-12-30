@@ -25,12 +25,24 @@ class LauncherCoreTest {
     fun fullBackupConfigRoundTripPreservesAllSettings() {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         val original = LauncherConfig(
-            theme = ThemeConfig(mode = ThemeMode.LIGHT, accentHex = "#0F766E", cornerRadiusDp = 14f, fontChoice = FontChoice.AMIRI_SERIF),
-            grid = GridConfig(desktopCols = 7, desktopRows = 5, drawerCols = 8, drawerRows = 6, dockAutoHide = true),
+            theme = ThemeConfig(mode = ThemeMode.LIGHT, accentHex = "#0F766E", cornerRadiusDp = 12f, fontChoice = FontChoice.CAIRO),
+            grid = GridConfig(desktopCols = 7, desktopRows = 5, drawerCols = 8, drawerRows = 6, dockAutoHide = true, centerTaskbarIcons = true),
+            wallpaper = com.sakeena.launcher.data.WallpaperConfig(preset = com.sakeena.launcher.data.WallpaperPreset.SAKINA_EMERALD_BLOOM),
+            clock = com.sakeena.launcher.data.ClockConfig(
+                style = com.sakeena.launcher.data.ClockStyle.FLIP_CLOCK,
+                fontChoice = FontChoice.ORBITRON,
+                showSeconds = true,
+                transparentBackground = false
+            ),
+            miniApps = com.sakeena.launcher.data.MiniAppsState(
+                stickyNoteText = "Review Honor Pad X9 setup",
+                tasks = listOf(com.sakeena.launcher.data.QuickTaskItem("t1", "Finish lecture notes", false))
+            ),
             desktopPages = 3,
             desktopItems = listOf(
                 DesktopItem("i1", DesktopItemType.APP_SHORTCUT, page = 1, col = 2, row = 3, packageName = "com.example.notes", label = "Notes"),
-                DesktopItem("w1", DesktopItemType.BUILTIN_CLOCK, page = 0, col = 0, row = 0, spanX = 3, spanY = 2)
+                DesktopItem("w1", DesktopItemType.BUILTIN_CLOCK, page = 0, col = 0, row = 0, spanX = 3, spanY = 2),
+                DesktopItem("w2", DesktopItemType.BUILTIN_MUSIC, page = 0, col = 4, row = 0, spanX = 2, spanY = 1)
             ),
             folders = listOf(AppFolder("f1", "Work", listOf("com.example.notes"))),
             hiddenPackages = setOf("com.example.hidden"),

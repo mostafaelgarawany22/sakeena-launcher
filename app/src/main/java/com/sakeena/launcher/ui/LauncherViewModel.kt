@@ -11,6 +11,7 @@ import com.sakeena.core.ui.ThemeConfig
 import com.sakeena.core.ui.ThemeJsonCodec
 import com.sakeena.launcher.R
 import com.sakeena.launcher.data.AppFolder
+import com.sakeena.launcher.data.ClockConfig
 import com.sakeena.launcher.data.ConfigStore
 import com.sakeena.launcher.data.DesktopItem
 import com.sakeena.launcher.data.DesktopItemType
@@ -20,6 +21,7 @@ import com.sakeena.launcher.data.GridConfig
 import com.sakeena.launcher.data.IconOverrideEntry
 import com.sakeena.launcher.data.LauncherConfig
 import com.sakeena.launcher.data.PhoneLinkConfig
+import com.sakeena.launcher.data.QuickTaskItem
 import com.sakeena.launcher.data.SpiritualConfig
 import com.sakeena.launcher.data.VoiceConfig
 import com.sakeena.launcher.data.WallpaperConfig
@@ -30,6 +32,9 @@ import com.sakeena.launcher.phonelink.PhoneLinkClient
 import com.sakeena.launcher.phonelink.PhoneLinkState
 import com.sakeena.launcher.system.AppCatalog
 import com.sakeena.launcher.system.InstalledAppInfo
+import com.sakeena.launcher.system.MediaAndSystemHelper
+import com.sakeena.launcher.system.NowPlayingState
+import com.sakeena.launcher.system.SystemTelemetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +73,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _dhikrIndex = MutableStateFlow(0)
     val dhikrIndex: StateFlow<Int> = _dhikrIndex.asStateFlow()
 
+    private val _nowPlaying = MutableStateFlow(NowPlayingState())
+    val nowPlaying: StateFlow<NowPlayingState> = _nowPlaying.asStateFlow()
+
+    private val _telemetry = MutableStateFlow(MediaAndSystemHelper.queryTelemetry(application))
+    val telemetry: StateFlow<SystemTelemetry> = _telemetry.asStateFlow()
+
     private val _iconCacheVersion = MutableStateFlow(0)
     val iconCacheVersion: StateFlow<Int> = _iconCacheVersion.asStateFlow()
 
@@ -99,6 +110,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 delay(1000)
             }
         }
+        viewModelScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                val ctx = getApplication<Application>()
+                _nowPlaying.value = MediaAndSystemHelper.queryNowPlaying(ctx)
+                _telemetry.value = MediaAndSystemHelper.queryTelemetry(ctx)
+                delay(2000)
+            }
+        }
         viewModelScope.launch {
             while (isActive) {
                 delay(180_000L)
@@ -114,6 +133,39 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun musicPlayPause() {
+        val ctx = getApplication<Application>()
+        MediaAndSystemHelper.playPause(ctx)
+        viewModelScope.launch(Dispatchers.IO) {
+            delay(250)
+            _nowPlaying.value = MediaAndSystemHelper.queryNowPlaying(ctx)
+        }
+    }
+
+    fun musicNext() {
+        val ctx = getApplication<Application>()
+        MediaAndSystemHelper.skipNext(ctx)
+        viewModelScope.launch(Dispatchers.IO) {
+            delay(350)
+            _nowPlaying.value = MediaAndSystemHelper.queryNowPlaying(ctx)
+        }
+    }
+
+    fun musicPrevious() {
+        val ctx = getApplication<Application>()
+        MediaAndSystemHelper.skipPrevious(ctx)
+        viewModelScope.launch(Dispatchers.IO) {
+            delay(350)
+            _nowPlaying.value = MediaAndSystemHelper.queryNowPlaying(ctx)
+        }
+    }
+
+    fun setVolumePercent(percent: Int) {
+        val ctx = getApplication<Application>()
+        MediaAndSystemHelper.setMusicVolumePercent(ctx, percent)
+        _telemetry.value = _telemetry.value.copy(volumePercent = percent.coerceIn(0, 100))
+    }
+
     fun refreshAppsAndStatus() {
         viewModelScope.launch(Dispatchers.IO) {
             val ctx = getApplication<Application>()
@@ -121,70 +173,185 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _installedApps.value = apps
             _recents.value = com.sakeena.launcher.system.UsageRecentsProvider.queryRecents(ctx, apps)
             _isDefaultHome.value = AppCatalog.isDefaultLauncher(ctx)
+            _nowPlaying.value = MediaAndSystemHelper.queryNowPlaying(ctx)
+            _telemetry.value = MediaAndSystemHelper.queryTelemetry(ctx)
 
             val cfg = config.value
-            if (!cfg.desktopSeeded && apps.isNotEmpty()) {
-                val seededItems = mutableListOf<DesktopItem>(
-                    DesktopItem(
-                        id = "w_clock",
-                        type = DesktopItemType.BUILTIN_CLOCK,
-                        page = 0,
-                        col = 0,
-                        row = 0,
-                        spanX = 2,
-                        spanY = 1,
-                        label = ctx.getString(R.string.widget_clock_title)
-                    ),
-                    DesktopItem(
-                        id = "w_adhkar",
-                        type = DesktopItemType.BUILTIN_ADHKAR,
-                        page = 0,
-                        col = 2,
-                        row = 0,
-                        spanX = 2,
-                        spanY = 1,
-                        label = ctx.getString(R.string.widget_adhkar_title)
-                    ),
-                    DesktopItem(
-                        id = "w_prayer",
-                        type = DesktopItemType.BUILTIN_PRAYER,
-                        page = 0,
-                        col = 4.coerceAtMost((cfg.grid.desktopCols - 2).coerceAtLeast(0)),
-                        row = 0,
-                        spanX = 2,
-                        spanY = 1,
-                        label = ctx.getString(R.string.widget_prayer_title)
-                    )
-                )
-                apps.take(cfg.grid.desktopCols * 2).forEachIndexed { idx, app ->
-                    val col = idx % cfg.grid.desktopCols
-                    val row = 1 + (idx / cfg.grid.desktopCols)
-                    if (row < cfg.grid.desktopRows) {
-                        seededItems.add(
-                            DesktopItem(
-                                id = UUID.randomUUID().toString(),
-                                type = DesktopItemType.APP_SHORTCUT,
-                                page = 0,
-                                col = col,
-                                row = row,
-                                spanX = 1,
-                                spanY = 1,
-                                packageName = app.packageName,
-                                label = app.label
-                            )
-                        )
-                    }
-                }
+            if ((!cfg.desktopSeeded || cfg.configVersion < 4) && apps.isNotEmpty()) {
+                val seededItems = buildWin11NovaDesktopItems(ctx, apps, cols = cfg.grid.desktopCols.coerceAtLeast(6), rows = cfg.grid.desktopRows.coerceAtLeast(5))
                 val initialDock = apps.take(cfg.grid.dockMaxIcons).map { it.packageName }
                 store.update {
                     it.copy(
+                        configVersion = 4,
                         desktopSeeded = true,
+                        desktopPages = it.desktopPages.coerceAtLeast(2),
                         desktopItems = seededItems,
                         dockPackages = it.dockPackages.ifEmpty { initialDock }
                     )
                 }
             }
         }
+    }
+
+    fun applyWin11NovaDefaultLayout() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ctx = getApplication<Application>()
+            val apps = _installedApps.value.ifEmpty { AppCatalog.queryInstalledApps(ctx) }
+            val cols = config.value.grid.desktopCols.coerceAtLeast(6)
+            val rows = config.value.grid.desktopRows.coerceAtLeast(5)
+            val items = buildWin11NovaDesktopItems(ctx, apps, cols, rows)
+            store.update {
+                it.copy(
+                    configVersion = 4,
+                    desktopSeeded = true,
+                    desktopPages = it.desktopPages.coerceAtLeast(2),
+                    desktopItems = items
+                )
+            }
+            showToast(ctx.getString(R.string.grid_reset_layout_toast))
+        }
+    }
+
+    private fun buildWin11NovaDesktopItems(
+        ctx: Application,
+        apps: List<InstalledAppInfo>,
+        cols: Int,
+        rows: Int
+    ): List<DesktopItem> {
+        val list = mutableListOf<DesktopItem>()
+        // Page 0: Authentic Windows 11 + Nova clean desktop
+        // Left column: 5 desktop app icons
+        apps.take(rows.coerceAtMost(5)).forEachIndexed { r, app ->
+            list.add(
+                DesktopItem(
+                    id = UUID.randomUUID().toString(),
+                    type = DesktopItemType.APP_SHORTCUT,
+                    page = 0,
+                    col = 0,
+                    row = r,
+                    spanX = 1,
+                    spanY = 1,
+                    packageName = app.packageName,
+                    label = app.label
+                )
+            )
+        }
+        // Center floating Windows 11 / Nova Hero Clock
+        val clockSpanX = 3.coerceAtMost((cols - 2).coerceAtLeast(2))
+        val clockCol = ((cols - clockSpanX) / 2).coerceAtLeast(1)
+        list.add(
+            DesktopItem(
+                id = "w_clock_hero",
+                type = DesktopItemType.BUILTIN_CLOCK,
+                page = 0,
+                col = clockCol,
+                row = 0,
+                spanX = clockSpanX,
+                spanY = 2,
+                label = ctx.getString(R.string.widget_clock_title)
+            )
+        )
+        // Right side: Music Player & Sticky Notes mini-apps
+        val rightCol = (cols - 2).coerceAtLeast(1)
+        list.add(
+            DesktopItem(
+                id = "w_music",
+                type = DesktopItemType.BUILTIN_MUSIC,
+                page = 0,
+                col = rightCol,
+                row = 0,
+                spanX = 2,
+                spanY = 1,
+                label = ctx.getString(R.string.mini_music_title)
+            )
+        )
+        list.add(
+            DesktopItem(
+                id = "w_notes",
+                type = DesktopItemType.BUILTIN_NOTES,
+                page = 0,
+                col = rightCol,
+                row = 1,
+                spanX = 2,
+                spanY = 1,
+                label = ctx.getString(R.string.mini_notes_title)
+            )
+        )
+
+        // Page 1: Nova Productivity & Sakina Board (Adhkar, Prayers, Pomodoro, Tasks, System Monitor, Calculator)
+        list.add(
+            DesktopItem(
+                id = "w_adhkar",
+                type = DesktopItemType.BUILTIN_ADHKAR,
+                page = 1,
+                col = 0,
+                row = 0,
+                spanX = 3.coerceAtMost(cols),
+                spanY = 1,
+                label = ctx.getString(R.string.widget_adhkar_title)
+            )
+        )
+        list.add(
+            DesktopItem(
+                id = "w_prayer",
+                type = DesktopItemType.BUILTIN_PRAYER,
+                page = 1,
+                col = 3.coerceAtMost((cols - 2).coerceAtLeast(0)),
+                row = 0,
+                spanX = 2,
+                spanY = 1,
+                label = ctx.getString(R.string.widget_prayer_title)
+            )
+        )
+        list.add(
+            DesktopItem(
+                id = "w_pomodoro",
+                type = DesktopItemType.BUILTIN_POMODORO,
+                page = 1,
+                col = 0,
+                row = 1,
+                spanX = 2,
+                spanY = 1,
+                label = ctx.getString(R.string.mini_pomodoro_title)
+            )
+        )
+        list.add(
+            DesktopItem(
+                id = "w_system",
+                type = DesktopItemType.BUILTIN_SYSTEM,
+                page = 1,
+                col = 2.coerceAtMost((cols - 2).coerceAtLeast(0)),
+                row = 1,
+                spanX = 2,
+                spanY = 1,
+                label = ctx.getString(R.string.mini_system_title)
+            )
+        )
+        list.add(
+            DesktopItem(
+                id = "w_calc",
+                type = DesktopItemType.BUILTIN_CALCULATOR,
+                page = 1,
+                col = 4.coerceAtMost((cols - 2).coerceAtLeast(0)),
+                row = 1,
+                spanX = 2,
+                spanY = 1,
+                label = ctx.getString(R.string.mini_calc_title)
+            )
+        )
+        list.add(
+            DesktopItem(
+                id = "w_tasks",
+                type = DesktopItemType.BUILTIN_TASKS,
+                page = 1,
+                col = 0,
+                row = 2,
+                spanX = 3.coerceAtMost(cols),
+                spanY = 2.coerceAtMost((rows - 2).coerceAtLeast(1)),
+                label = ctx.getString(R.string.mini_tasks_title)
+            )
+        )
+        return list
     }
 
     fun launchAppSafely(packageName: String) {
@@ -271,6 +438,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val ctx = getApplication<Application>()
         val label = when (type) {
             DesktopItemType.BUILTIN_CLOCK -> ctx.getString(R.string.widget_clock_title)
+            DesktopItemType.BUILTIN_MUSIC -> ctx.getString(R.string.mini_music_title)
+            DesktopItemType.BUILTIN_NOTES -> ctx.getString(R.string.mini_notes_title)
+            DesktopItemType.BUILTIN_POMODORO -> ctx.getString(R.string.mini_pomodoro_title)
+            DesktopItemType.BUILTIN_CALCULATOR -> ctx.getString(R.string.mini_calc_title)
+            DesktopItemType.BUILTIN_TASKS -> ctx.getString(R.string.mini_tasks_title)
+            DesktopItemType.BUILTIN_SYSTEM -> ctx.getString(R.string.mini_system_title)
             DesktopItemType.BUILTIN_FOCUS -> ctx.getString(R.string.focus_screen_title)
             DesktopItemType.BUILTIN_WEATHER -> ctx.getString(R.string.widget_weather_title)
             DesktopItemType.BUILTIN_ADHKAR -> ctx.getString(R.string.widget_adhkar_title)
@@ -279,8 +452,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             store.update { cfg ->
-                val spanX = 2.coerceAtMost(cfg.grid.desktopCols)
-                val (c, r) = findFirstFreeCell(cfg, page, spanX, 1)
+                val prefX = if (type == DesktopItemType.BUILTIN_CLOCK || type == DesktopItemType.BUILTIN_ADHKAR) 3 else 2
+                val prefY = if (type == DesktopItemType.BUILTIN_CLOCK || type == DesktopItemType.BUILTIN_TASKS) 2 else 1
+                val spanX = prefX.coerceAtMost(cfg.grid.desktopCols)
+                val spanY = prefY.coerceAtMost(cfg.grid.desktopRows)
+                val (c, r) = findFirstFreeCell(cfg, page, spanX, spanY)
                 cfg.copy(
                     desktopItems = cfg.desktopItems + DesktopItem(
                         id = UUID.randomUUID().toString(),
@@ -289,8 +465,54 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         col = c,
                         row = r,
                         spanX = spanX,
-                        spanY = 1,
+                        spanY = spanY,
                         label = label
+                    )
+                )
+            }
+        }
+    }
+
+    fun updateClock(transform: (ClockConfig) -> ClockConfig) {
+        viewModelScope.launch { store.update { it.copy(clock = transform(it.clock)) } }
+    }
+
+    fun saveStickyNote(text: String) {
+        viewModelScope.launch { store.update { it.copy(miniApps = it.miniApps.copy(stickyNoteText = text)) } }
+    }
+
+    fun addQuickTask(title: String) {
+        val clean = title.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            store.update { cur ->
+                cur.copy(
+                    miniApps = cur.miniApps.copy(
+                        tasks = cur.miniApps.tasks + QuickTaskItem(UUID.randomUUID().toString(), clean, false)
+                    )
+                )
+            }
+        }
+    }
+
+    fun toggleQuickTask(taskId: String) {
+        viewModelScope.launch {
+            store.update { cur ->
+                cur.copy(
+                    miniApps = cur.miniApps.copy(
+                        tasks = cur.miniApps.tasks.map { if (it.id == taskId) it.copy(done = !it.done) else it }
+                    )
+                )
+            }
+        }
+    }
+
+    fun deleteQuickTask(taskId: String) {
+        viewModelScope.launch {
+            store.update { cur ->
+                cur.copy(
+                    miniApps = cur.miniApps.copy(
+                        tasks = cur.miniApps.tasks.filterNot { it.id == taskId }
                     )
                 )
             }

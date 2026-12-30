@@ -1,19 +1,21 @@
 package com.sakeena.launcher.data
 
+import com.sakeena.core.ui.FontChoice
 import com.sakeena.core.ui.ThemeConfig
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class GridConfig(
-    val desktopCols: Int = 6,
+    val desktopCols: Int = 7,
     val desktopRows: Int = 5,
     val drawerCols: Int = 6,
     val drawerRows: Int = 5,
-    val iconSizeDp: Int = 52,
+    val iconSizeDp: Int = 50,
     val labelSizeSp: Int = 12,
     val showLabels: Boolean = true,
-    val dockMaxIcons: Int = 6,
-    val dockAutoHide: Boolean = false
+    val dockMaxIcons: Int = 7,
+    val dockAutoHide: Boolean = false,
+    val centerTaskbarIcons: Boolean = true
 )
 
 @Serializable
@@ -23,19 +25,71 @@ enum class WallpaperCropMode {
 }
 
 @Serializable
+enum class WallpaperPreset {
+    WIN11_BLOOM_DARK,
+    SAKINA_EMERALD_BLOOM,
+    WIN11_BLOOM_LIGHT,
+    MIDNIGHT_AURORA,
+    WARM_SAND_HORIZON,
+    OCEAN_DEEP_GLASS,
+    ROSE_QUARTZ_BLOOM,
+    ROYAL_GOLD_NOIR,
+    FOREST_MIST_CALM,
+    CUSTOM_GRADIENT
+}
+
+@Serializable
 data class WallpaperConfig(
+    val preset: WallpaperPreset = WallpaperPreset.WIN11_BLOOM_DARK,
+    val customStartHex: String = "#061634",
+    val customEndHex: String = "#0F766E",
     val customImagePath: String = "",
     val useSystemWallpaper: Boolean = false,
     val cropMode: WallpaperCropMode = WallpaperCropMode.FILL,
     val scrollWithPages: Boolean = true,
     val blurDp: Float = 0f,
-    val dimAlpha: Float = 0.20f
+    val dimAlpha: Float = 0.08f
+)
+
+@Serializable
+enum class ClockStyle {
+    WIN11_HERO,
+    NOVA_GLASS_PILL,
+    ANALOG_CLASSIC,
+    FLIP_CLOCK,
+    VERTICAL_EDITORIAL,
+    NEON_CYBER,
+    CALLIGRAPHY_SAKINA,
+    MINIMAL_RING,
+    SPLIT_DUOTONE,
+    KUFI_GEOMETRIC,
+    BINARY_MATRIX,
+    GLASS_DIGITAL_WIDE
+}
+
+@Serializable
+data class ClockConfig(
+    val style: ClockStyle = ClockStyle.WIN11_HERO,
+    val fontChoice: FontChoice = FontChoice.PLAYFAIR_DISPLAY,
+    val scale: Float = 1.0f,
+    val showSeconds: Boolean = false,
+    val use24Hour: Boolean = true,
+    val transparentBackground: Boolean = true,
+    val customColorHex: String = "#F8FAFC",
+    val secondaryColorHex: String = "#60CDFF",
+    val useAccentColor: Boolean = false
 )
 
 @Serializable
 enum class DesktopItemType {
     APP_SHORTCUT,
     BUILTIN_CLOCK,
+    BUILTIN_MUSIC,
+    BUILTIN_NOTES,
+    BUILTIN_POMODORO,
+    BUILTIN_CALCULATOR,
+    BUILTIN_TASKS,
+    BUILTIN_SYSTEM,
     BUILTIN_FOCUS,
     BUILTIN_WEATHER,
     BUILTIN_ADHKAR,
@@ -130,11 +184,25 @@ data class SpiritualConfig(
 )
 
 @Serializable
+data class QuickTaskItem(
+    val id: String,
+    val title: String,
+    val done: Boolean = false
+)
+
+@Serializable
+data class MiniAppsState(
+    val stickyNoteText: String = "",
+    val tasks: List<QuickTaskItem> = emptyList()
+)
+
+@Serializable
 data class LauncherConfig(
-    val configVersion: Int = 3,
+    val configVersion: Int = 4,
     val theme: ThemeConfig = ThemeConfig(),
     val grid: GridConfig = GridConfig(),
     val wallpaper: WallpaperConfig = WallpaperConfig(),
+    val clock: ClockConfig = ClockConfig(),
     val desktopPages: Int = 2,
     val desktopSeeded: Boolean = false,
     val desktopItems: List<DesktopItem> = emptyList(),
@@ -147,5 +215,6 @@ data class LauncherConfig(
     val badgesEnabled: Boolean = true,
     val voice: VoiceConfig = VoiceConfig(),
     val phoneLink: PhoneLinkConfig = PhoneLinkConfig(),
-    val spiritual: SpiritualConfig = SpiritualConfig()
+    val spiritual: SpiritualConfig = SpiritualConfig(),
+    val miniApps: MiniAppsState = MiniAppsState()
 )

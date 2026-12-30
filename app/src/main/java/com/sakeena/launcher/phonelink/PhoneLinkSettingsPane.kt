@@ -46,7 +46,48 @@ fun PhoneLinkSettingsPane(
     onSyncClipboardStub: () -> Unit
 ) {
     val tokens = LocalSakinaTokens.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var shareDraft by remember { mutableStateOf("") }
+
+    // Primary Honor Smart Control / HONOR Connect / MagicRing Card
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(tokens.cornerRadius))
+            .background(tokens.accentSoft.copy(alpha = 0.55f))
+            .border(1.dp, tokens.accent.copy(alpha = 0.45f), RoundedCornerShape(tokens.cornerRadius))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.honor_tab_native),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.textPrimary
+        )
+        Text(
+            text = stringResource(R.string.honor_native_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { HonorSmartControlHelper.launchHonorSmartControl(context) },
+                shape = RoundedCornerShape(tokens.cornerRadius),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(R.string.honor_launch_smart_control), maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = { HonorSmartControlHelper.openWirelessProjection(context) },
+                shape = RoundedCornerShape(tokens.cornerRadius)
+            ) {
+                Text(stringResource(R.string.honor_wireless_projection))
+            }
+        }
+    }
+
+    HorizontalDivider(color = tokens.border)
 
     SettingsSwitchRow(
         label = stringResource(R.string.phone_enable_toggle),

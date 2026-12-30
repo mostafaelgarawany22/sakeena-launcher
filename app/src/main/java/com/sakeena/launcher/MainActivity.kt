@@ -57,6 +57,7 @@ import com.sakeena.launcher.data.GestureBinding
 import com.sakeena.launcher.iconpacks.IconPackManager
 import com.sakeena.launcher.islamic.AdhkarCatalog
 import com.sakeena.launcher.notifications.SakinaNotificationListener
+import com.sakeena.launcher.phonelink.HonorPhoneHubOverlay
 import com.sakeena.launcher.phonelink.PhoneLinkSettingsPane
 import com.sakeena.launcher.system.AppCatalog
 import com.sakeena.launcher.system.ContactsSearchHelper
@@ -66,21 +67,29 @@ import com.sakeena.launcher.ui.desktop.DesktopWorkspace
 import com.sakeena.launcher.ui.desktop.FocusScreenOverlay
 import com.sakeena.launcher.ui.dock.DesktopTaskbar
 import com.sakeena.launcher.ui.drawer.AppDrawerScreen
+import com.sakeena.launcher.ui.miniapps.WidgetsBoardOverlay
 import com.sakeena.launcher.ui.recents.RecentsCarouselOverlay
 import com.sakeena.launcher.ui.search.GlobalSearchOverlay
+import com.sakeena.launcher.ui.settings.ClockStudioSettingsPane
 import com.sakeena.launcher.ui.settings.GesturesSettingsPane
 import com.sakeena.launcher.ui.settings.IconPacksSettingsPane
 import com.sakeena.launcher.ui.settings.SettingsScreen
 import com.sakeena.launcher.ui.settings.SettingsSection
 import com.sakeena.launcher.ui.spiritual.AdhkarAndPrayerOverlay
-import com.sakeena.launcher.ui.spiritual.DesktopAdhkarTopBanner
 import com.sakeena.launcher.ui.spiritual.SpiritualSettingsPane
+import com.sakeena.launcher.ui.win11.NovaFloatingTopBar
+import com.sakeena.launcher.ui.win11.Windows11QuickSettingsFlyout
+import com.sakeena.launcher.ui.win11.Windows11StartMenuOverlay
 import com.sakeena.launcher.voice.AssistantAction
 import com.sakeena.launcher.voice.VoiceAssistantOverlay
 import com.sakeena.launcher.voice.VoiceSettingsPane
 
 enum class ActivePanel {
     NONE,
+    START_MENU,
+    QUICK_SETTINGS,
+    WIDGETS_BOARD,
+    HONOR_PHONE,
     DRAWER,
     RECENTS,
     SEARCH,
@@ -115,6 +124,8 @@ class MainActivity : ComponentActivity() {
             val mirroredPhoneNotifications by viewModel.mirroredPhoneNotifications.collectAsState()
             val lastPhoneClipboard by viewModel.lastPhoneClipboard.collectAsState()
             val nowTime by viewModel.nowTime.collectAsState()
+            val nowPlaying by viewModel.nowPlaying.collectAsState()
+            val telemetry by viewModel.telemetry.collectAsState()
             val dhikrIndex by viewModel.dhikrIndex.collectAsState()
             val currentDhikr = remember(dhikrIndex) {
                 AdhkarCatalog.items[dhikrIndex.coerceIn(0, AdhkarCatalog.items.lastIndex)]
@@ -133,9 +144,7 @@ class MainActivity : ComponentActivity() {
             val micPermLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission()
             ) { granted ->
-                if (!granted) {
-                    viewModel.showToast(getString(R.string.voice_mic_permission))
-                }
+                if (!granted) viewModel.showToast(getString(R.string.voice_mic_permission))
             }
 
             val wallpaperPickerLauncher = rememberLauncherForActivityResult(
@@ -235,6 +244,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                fun launchSystemWidgetPicker(page: Int) {
+                    pendingWidgetPage = page
+                    pendingWidgetId = appWidgetHost.allocateAppWidgetId()
+                    widgetPickLauncher.launch(
+                        Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+                        }
+                    )
+                }
+
                 fun dispatchGesture(binding: GestureBinding) {
                     when (binding.action) {
                         GestureActionType.NONE -> Unit
@@ -277,11 +296,11 @@ class MainActivity : ComponentActivity() {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .padding(horizontal = 16.dp, vertical = 4.dp)
                                     .clip(RoundedCornerShape(tokens.cornerRadius))
                                     .background(tokens.surface)
                                     .border(1.dp, tokens.border, RoundedCornerShape(tokens.cornerRadius))
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
@@ -298,12 +317,16 @@ class MainActivity : ComponentActivity() {
                         }
 
                         if (config.spiritual.showTopAdhkarBanner) {
-                            DesktopAdhkarTopBanner(
+                            NovaFloatingTopBar(
                                 currentDhikr = currentDhikr,
                                 spiritual = config.spiritual,
                                 nowTime = nowTime,
+                                nowPlaying = nowPlaying,
                                 onCycleDhikr = viewModel::cycleDhikr,
-                                onOpenSheet = { activePanel = ActivePanel.SPIRITUAL }
+                                onMusicPrev = viewModel::musicPrevious,
+                                onMusicPlayPause = viewModel::musicPlayPause,
+                                onMusicNext = viewModel::musicNext,
+                                onOpenNovaHub = { activePanel = ActivePanel.SPIRITUAL }
                             )
                         }
 
@@ -313,6 +336,8 @@ class MainActivity : ComponentActivity() {
                             installedApps = installedApps,
                             badgeCounts = badgeCounts,
                             nowTime = nowTime,
+                            nowPlaying = nowPlaying,
+                            telemetry = telemetry,
                             currentDhikr = currentDhikr,
                             iconCacheVersion = iconCacheVersion,
                             appWidgetHost = appWidgetHost,
@@ -323,15 +348,7 @@ class MainActivity : ComponentActivity() {
                             onRemoveItem = viewModel::removeDesktopItem,
                             onAddAppShortcut = viewModel::addAppToDesktop,
                             onAddBuiltinWidget = viewModel::addBuiltinWidget,
-                            onPickSystemWidget = { page ->
-                                pendingWidgetPage = page
-                                pendingWidgetId = appWidgetHost.allocateAppWidgetId()
-                                widgetPickLauncher.launch(
-                                    Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
-                                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
-                                    }
-                                )
-                            },
+                            onPickSystemWidget = ::launchSystemWidgetPicker,
                             onAddDesktopPage = viewModel::addDesktopPage,
                             onToggleDockPin = viewModel::toggleDockPin,
                             onOpenAppInfo = { AppCatalog.openAppInfo(this@MainActivity, it) },
@@ -340,8 +357,24 @@ class MainActivity : ComponentActivity() {
                                 activePanel = ActivePanel.SETTINGS
                             },
                             onSendToPhone = viewModel::sendToPhone,
+                            onMusicPrev = viewModel::musicPrevious,
+                            onMusicPlayPause = viewModel::musicPlayPause,
+                            onMusicNext = viewModel::musicNext,
+                            onSaveStickyNote = viewModel::saveStickyNote,
+                            onAddQuickTask = viewModel::addQuickTask,
+                            onToggleQuickTask = viewModel::toggleQuickTask,
+                            onDeleteQuickTask = viewModel::deleteQuickTask,
                             onCycleDhikr = viewModel::cycleDhikr,
                             onOpenSpiritualSheet = { activePanel = ActivePanel.SPIRITUAL },
+                            onOpenClockStudio = {
+                                settingsSection = SettingsSection.CLOCKS
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onOpenWallpaperSettings = {
+                                settingsSection = SettingsSection.WALLPAPER
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onOpenWidgetsBoard = { activePanel = ActivePanel.WIDGETS_BOARD },
                             onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
                             onOpenSettings = {
                                 settingsSection = SettingsSection.THEME
@@ -361,8 +394,15 @@ class MainActivity : ComponentActivity() {
                             runningApps = recents.recentTasks,
                             badgeCounts = badgeCounts,
                             nowTime = nowTime,
+                            telemetry = telemetry,
                             iconCacheVersion = iconCacheVersion,
                             iconLoader = resolveIcon,
+                            onOpenStartMenu = {
+                                activePanel = if (activePanel == ActivePanel.START_MENU) ActivePanel.NONE else ActivePanel.START_MENU
+                            },
+                            onOpenWidgetsBoard = {
+                                activePanel = if (activePanel == ActivePanel.WIDGETS_BOARD) ActivePanel.NONE else ActivePanel.WIDGETS_BOARD
+                            },
                             onOpenSearch = { activePanel = ActivePanel.SEARCH },
                             onOpenDrawer = { activePanel = ActivePanel.DRAWER },
                             onOpenRecents = {
@@ -370,9 +410,9 @@ class MainActivity : ComponentActivity() {
                                 activePanel = ActivePanel.RECENTS
                             },
                             onOpenVoice = { activePanel = ActivePanel.VOICE },
-                            onOpenSettings = {
-                                settingsSection = SettingsSection.THEME
-                                activePanel = ActivePanel.SETTINGS
+                            onOpenPhoneHub = { activePanel = ActivePanel.HONOR_PHONE },
+                            onOpenQuickSettings = {
+                                activePanel = if (activePanel == ActivePanel.QUICK_SETTINGS) ActivePanel.NONE else ActivePanel.QUICK_SETTINGS
                             },
                             onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
                             onLaunchApp = viewModel::launchAppSafely,
@@ -381,6 +421,70 @@ class MainActivity : ComponentActivity() {
                     }
 
                     when (activePanel) {
+                        ActivePanel.START_MENU -> Windows11StartMenuOverlay(
+                            config = config,
+                            installedApps = installedApps,
+                            recentApps = recents.recentTasks,
+                            badgeCounts = badgeCounts,
+                            iconCacheVersion = iconCacheVersion,
+                            iconLoader = resolveIcon,
+                            onLaunchApp = viewModel::launchAppSafely,
+                            onOpenAllAppsDrawer = { activePanel = ActivePanel.DRAWER },
+                            onOpenClockStudio = {
+                                settingsSection = SettingsSection.CLOCKS
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onOpenNovaHub = { activePanel = ActivePanel.SPIRITUAL },
+                            onOpenPhoneHub = { activePanel = ActivePanel.HONOR_PHONE },
+                            onOpenSettings = {
+                                settingsSection = SettingsSection.THEME
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.QUICK_SETTINGS -> Windows11QuickSettingsFlyout(
+                            nowPlaying = nowPlaying,
+                            telemetry = telemetry,
+                            onMusicPrev = viewModel::musicPrevious,
+                            onMusicPlayPause = viewModel::musicPlayPause,
+                            onMusicNext = viewModel::musicNext,
+                            onVolumeChange = viewModel::setVolumePercent,
+                            onOpenPhoneHub = { activePanel = ActivePanel.HONOR_PHONE },
+                            onOpenNovaHub = { activePanel = ActivePanel.SPIRITUAL },
+                            onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
+                            onOpenSettings = {
+                                settingsSection = SettingsSection.THEME
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.WIDGETS_BOARD -> WidgetsBoardOverlay(
+                            onAddBuiltinWidget = { type -> viewModel.addBuiltinWidget(pagerState.currentPage, type) },
+                            onPickSystemWidget = { launchSystemWidgetPicker(pagerState.currentPage) },
+                            onOpenClockStudio = {
+                                settingsSection = SettingsSection.CLOCKS
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.HONOR_PHONE -> HonorPhoneHubOverlay(
+                            phoneConfig = config.phoneLink,
+                            connectionState = phoneLinkState,
+                            lastError = phoneLinkError,
+                            mirroredNotifications = mirroredPhoneNotifications,
+                            lastReceivedClipboard = lastPhoneClipboard,
+                            onUpdatePhoneConfig = viewModel::updatePhoneLink,
+                            onConnect = viewModel::connectPhoneLink,
+                            onDisconnect = viewModel::disconnectPhoneLink,
+                            onSendToPhone = viewModel::sendToPhone,
+                            onSyncClipboardStub = viewModel::syncClipboardStub,
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
                         ActivePanel.DRAWER -> AppDrawerScreen(
                             config = config,
                             installedApps = installedApps,
@@ -461,6 +565,7 @@ class MainActivity : ComponentActivity() {
                             onExportThemeJson = { exportThemeLauncher.launch("sakina_theme.json") },
                             onImportThemeJson = { importThemeLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                             onUpdateGrid = viewModel::updateGrid,
+                            onResetWin11Layout = viewModel::applyWin11NovaDefaultLayout,
                             onUpdateWallpaper = viewModel::updateWallpaper,
                             onPickWallpaperImage = { wallpaperPickerLauncher.launch("image/*") },
                             onSetBadgesEnabled = viewModel::setBadgesEnabled,
@@ -469,8 +574,15 @@ class MainActivity : ComponentActivity() {
                             onOpenDefaultLauncherSettings = { AppCatalog.openHomeSettings(this@MainActivity) },
                             onSaveLocalBackup = viewModel::saveLocalBackup,
                             onRestoreLocalBackup = viewModel::restoreLocalBackup,
-                            onExportSafBackup = { exportBackupLauncher.launch("sakina_backup_v3.json") },
+                            onExportSafBackup = { exportBackupLauncher.launch("sakina_backup_v4.json") },
                             onImportSafBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            clockSettingsContent = {
+                                ClockStudioSettingsPane(
+                                    clock = config.clock,
+                                    nowTime = nowTime,
+                                    onUpdateClock = viewModel::updateClock
+                                )
+                            },
                             spiritualSettingsContent = {
                                 SpiritualSettingsPane(
                                     spiritual = config.spiritual,

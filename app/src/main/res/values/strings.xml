@@ -291,4 +291,122 @@
     <string name="spiritual_tasbih_tap">Tap to Count</string>
     <string name="spiritual_tasbih_reset">Reset Counter</string>
     <string name="spiritual_copied_toast">Copied to clipboard</string>
+
+    <!-- Extra Bundled Fonts -->
+    <string name="theme_font_cairo">Cairo (Modern)</string>
+    <string name="theme_font_tajawal">Tajawal (Calm)</string>
+    <string name="theme_font_ruqaa">Aref Ruqaa (Calligraphy)</string>
+    <string name="theme_font_kufi">Reem Kufi (Display)</string>
+    <string name="theme_font_orbitron">Orbitron (Digital)</string>
+    <string name="theme_font_playfair">Playfair (Editorial)</string>
+    <string name="theme_font_jetbrains">JetBrains Mono</string>
+
+    <!-- Built-in Windows 11 Bloom & Sakina Wallpapers -->
+    <string name="wallpaper_presets_label">Built-in Windows 11 &amp; Sakina Wallpapers</string>
+    <string name="wallpaper_preset_win11_dark">Win 11 Bloom Dark</string>
+    <string name="wallpaper_preset_sakina_emerald">Sakina Emerald Bloom</string>
+    <string name="wallpaper_preset_win11_light">Win 11 Bloom Light</string>
+    <string name="wallpaper_preset_midnight">Midnight Aurora</string>
+    <string name="wallpaper_preset_warm_sand">Warm Sand Horizon</string>
+
+    <!-- Windows 11 Shell & Taskbar -->
+    <string name="grid_center_taskbar">Center Taskbar Icons (Windows 11 Style)</string>
+    <string name="grid_reset_win11_layout">Apply Windows 11 + Nova Desktop Layout</string>
+    <string name="grid_reset_layout_toast">Windows 11 + Nova layout applied</string>
+    <string name="taskbar_widgets_short">Widgets</string>
+    <string name="taskbar_search_short">Search</string>
+    <string name="start_search_placeholder">Search apps, widgets, and settings…</string>
+    <string name="start_pinned_title">Pinned</string>
+    <string name="start_all_apps">All Apps</string>
+    <string name="start_recommended_title">Recommended</string>
+    <string name="qs_wifi">Wi-Fi</string>
+    <string name="qs_bluetooth">Bluetooth</string>
+    <string name="qs_honor_connect">HONOR Connect</string>
+    <string name="qs_adhkar">Nova Adhkar</string>
+
+    <!-- Clock Studio (7 Styles) -->
+    <string name="settings_cat_clocks">Clock Styles &amp; Nova</string>
+    <string name="clock_studio_open">Customize Clock Style &amp; Font…</string>
+    <string name="clock_style_label">Desktop Clock Style</string>
+    <string name="clock_font_label">Clock Font Family</string>
+    <string name="clock_scale_label">Clock Size (%1$d%%)</string>
+    <string name="clock_transparent_bg">Transparent Floating Clock (No Card Box)</string>
+    <string name="clock_show_seconds">Show Seconds</string>
+    <string name="clock_use_24h">24-Hour Format</string>
+    <string name="clock_use_accent">Match Theme Accent Color</string>
+    <string name="clock_color_label">Custom Clock Text Color</string>
+    <string name="clock_style_hero">Win 11 Hero</string>
+    <string name="clock_style_nova_glass">Nova Glass Pill</string>
+    <string name="clock_style_analog">Analog Dial</string>
+    <string name="clock_style_flip">Flip Clock</string>
+    <string name="clock_style_vertical">Vertical Editorial</string>
+    <string name="clock_style_neon">Neon Cyber</string>
+    <string name="clock_style_calligraphy">Arabic Calligraphy</string>
+
+    <!-- Mini-Apps & Widgets Board -->
+    <string name="widgets_board_title">Widgets &amp; Mini-Apps</string>
+    <string name="widgets_board_subtitle">Tap any mini-app or widget to add it to your desktop</string>
+    <string name="mini_music_title">Music Controller</string>
+    <string name="mini_music_ready">Music Ready</string>
+    <string name="mini_music_subtitle">Play any audio app to control here</string>
+    <string name="mini_notes_title">Sticky Notes</string>
+    <string name="mini_notes_placeholder">Tap to write a quick desktop note…</string>
+    <string name="mini_pomodoro_title">Focus Timer</string>
+    <string name="mini_pomodoro_focus">Focus 25m</string>
+    <string name="mini_pomodoro_break">Break 5m</string>
+    <string name="mini_calc_title">Calculator</string>
+    <string name="mini_calc_open">Open Keypad</string>
+    <string name="mini_tasks_title">Quick Tasks</string>
+    <string name="mini_tasks_empty">Tap to add today\'s tasks…</string>
+    <string name="mini_tasks_hint">New task…</string>
+    <string name="mini_system_title">System Monitor</string>
+    <string name="mini_system_ram">RAM %1$d%%</string>
+    <string name="mini_system_storage">%1$s GB Free</string>
+    <string name="widget_desc_clock">7 Nova &amp; Win 11 styles with custom fonts</string>
+    <string name="widget_desc_music">Control Spotify, YouTube &amp; any playing audio</string>
+    <string name="widget_desc_adhkar">Quranic verses &amp; calm Adhkar rotation</string>
+    <string name="widget_desc_prayer">Offline prayer times &amp; Hijri calendar</string>
+    <string name="widget_desc_notes">Pin editable quick notes on your desktop</string>
+    <string name="widget_desc_pomodoro">25/5 min live focus timer</string>
+    <string name="widget_desc_calc">Instant mini desktop calculator</string>
+    <string name="widget_desc_tasks">Checkable daily to-do checklist</string>
+    <string name="widget_desc_system">Live tablet battery, RAM &amp; free storage</string>
+    <string name="widget_desc_weather">Compact ambient weather summary</string>
+    <string name="widget_desc_focus">One-tap serene Focus screen shortcut</string>
+    <string name="widget_desc_android">Add widgets from any installed Android app</string>
+
+    <!-- Honor Smart Control / HONOR Connect Hub -->
+    <string name="honor_hub_title">HONOR Smart Control &amp; Phone</string>
+    <string name="honor_hub_subtitle">Native HONOR Connect / MagicRing for Honor Pad X9 &amp; Honor 60</string>
+    <string name="honor_tab_native">HONOR Smart Control</string>
+    <string name="honor_tab_wifi_bridge">Wi-Fi Companion Bridge</string>
+    <string name="honor_native_desc">Uses Honor\'s built-in Smart Control / HONOR Connect (MagicRing &amp; Multi-Screen Collaboration) directly on your Honor tablet for seamless screen mirroring, calls, and file drag-and-drop.</string>
+    <string name="honor_launch_smart_control">Launch HONOR Smart Control / Connect</string>
+    <string name="honor_wireless_projection">Wireless Projection</string>
+    <string name="honor_detected_services">Detected HONOR Services on This Tablet</string>
+    <string name="honor_steps_guide">How to pair Honor Pad X9 &amp; Honor 60:\n1. Sign into the same HONOR ID on both devices.\n2. Enable Wi-Fi &amp; Bluetooth on both tablet and phone.\n3. Tap "Launch HONOR Smart Control" above to open MagicRing / Multi-Screen Collaboration.</string>
+
+    <!-- Extra Clock Styles (12 Total), Wallpapers (10 Total) & Quick Color Moods -->
+    <string name="clock_secondary_color_label">Clock Accent / Secondary Color</string>
+    <string name="clock_style_ring">Minimal Ring</string>
+    <string name="clock_style_duotone">Split Duotone</string>
+    <string name="clock_style_kufi">Kufi Geometric</string>
+    <string name="clock_style_matrix">Binary Matrix</string>
+    <string name="clock_style_wide">Wide Glass Bar</string>
+    <string name="wallpaper_preset_ocean">Deep Ocean Glass</string>
+    <string name="wallpaper_preset_rose">Rose Quartz Bloom</string>
+    <string name="wallpaper_preset_gold_noir">Royal Gold Noir</string>
+    <string name="wallpaper_preset_forest">Forest Mist Calm</string>
+    <string name="wallpaper_preset_custom">Custom Colors</string>
+    <string name="wallpaper_custom_color1">Custom Wallpaper Color 1</string>
+    <string name="wallpaper_custom_color2">Custom Wallpaper Color 2</string>
+    <string name="theme_quick_moods">1-Tap Color Themes</string>
+    <string name="theme_mood_win11">Win 11 Blue</string>
+    <string name="theme_mood_sakina">Sakina Teal</string>
+    <string name="theme_mood_light">Daylight Frost</string>
+    <string name="theme_mood_gold">Obsidian Gold</string>
+    <string name="theme_mood_rose">Velvet Rose</string>
+    <string name="theme_mood_violet">Midnight Violet</string>
+    <string name="home_change_wallpaper">Change Wallpaper</string>
+    <string name="home_customize_colors">Customize Colors &amp; Theme</string>
 </resources>

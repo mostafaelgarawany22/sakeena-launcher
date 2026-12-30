@@ -28,18 +28,65 @@ val IbmPlexArabicFamily = FontFamily(
     Font(R.font.ibm_plex_arabic_bold, FontWeight.Bold)
 )
 
+val CairoFamily = FontFamily(
+    Font(R.font.cairo_regular, FontWeight.Normal),
+    Font(R.font.cairo_regular, FontWeight.Medium),
+    Font(R.font.cairo_regular, FontWeight.SemiBold),
+    Font(R.font.cairo_regular, FontWeight.Bold)
+)
+
+val TajawalFamily = FontFamily(
+    Font(R.font.tajawal_regular, FontWeight.Normal),
+    Font(R.font.tajawal_regular, FontWeight.Medium),
+    Font(R.font.tajawal_bold, FontWeight.SemiBold),
+    Font(R.font.tajawal_bold, FontWeight.Bold)
+)
+
 val AmiriSerifFamily = FontFamily(
-    Font(R.font.amiri_regular, FontWeight.Normal)
+    Font(R.font.amiri_regular, FontWeight.Normal),
+    Font(R.font.amiri_regular, FontWeight.Bold)
 )
 
 val AmiriQuranFamily = FontFamily(
     Font(R.font.amiri_quran, FontWeight.Normal)
 )
 
+val ArefRuqaaFamily = FontFamily(
+    Font(R.font.aref_ruqaa_regular, FontWeight.Normal),
+    Font(R.font.aref_ruqaa_regular, FontWeight.Bold)
+)
+
+val ReemKufiFamily = FontFamily(
+    Font(R.font.reem_kufi_bold, FontWeight.Normal),
+    Font(R.font.reem_kufi_bold, FontWeight.Bold)
+)
+
+val OrbitronFamily = FontFamily(
+    Font(R.font.orbitron_bold, FontWeight.Normal),
+    Font(R.font.orbitron_bold, FontWeight.Bold)
+)
+
+val PlayfairDisplayFamily = FontFamily(
+    Font(R.font.playfair_display_bold, FontWeight.Normal),
+    Font(R.font.playfair_display_bold, FontWeight.Bold)
+)
+
+val JetBrainsMonoFamily = FontFamily(
+    Font(R.font.jetbrains_mono_bold, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold)
+)
+
 fun fontFamilyFor(choice: FontChoice): FontFamily = when (choice) {
     FontChoice.IBM_PLEX_ARABIC -> IbmPlexArabicFamily
-    FontChoice.SYSTEM_SANS -> FontFamily.SansSerif
+    FontChoice.CAIRO -> CairoFamily
+    FontChoice.TAJAWAL -> TajawalFamily
     FontChoice.AMIRI_SERIF -> AmiriSerifFamily
+    FontChoice.AREF_RUQAA -> ArefRuqaaFamily
+    FontChoice.REEM_KUFI -> ReemKufiFamily
+    FontChoice.ORBITRON -> OrbitronFamily
+    FontChoice.PLAYFAIR_DISPLAY -> PlayfairDisplayFamily
+    FontChoice.JETBRAINS_MONO -> JetBrainsMonoFamily
+    FontChoice.SYSTEM_SANS -> FontFamily.SansSerif
     FontChoice.MONOSPACE -> FontFamily.Monospace
 }
 

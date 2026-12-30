@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Phonelink
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
@@ -72,11 +73,13 @@ import com.sakeena.launcher.data.GridConfig
 import com.sakeena.launcher.data.LauncherConfig
 import com.sakeena.launcher.data.WallpaperConfig
 import com.sakeena.launcher.data.WallpaperCropMode
+import com.sakeena.launcher.data.WallpaperPreset
 import com.sakeena.launcher.system.InstalledAppInfo
 import kotlin.math.roundToInt
 
 enum class SettingsSection(val titleRes: Int, val icon: ImageVector) {
     THEME(R.string.settings_cat_theme, Icons.Rounded.Palette),
+    CLOCKS(R.string.settings_cat_clocks, Icons.Rounded.Schedule),
     SPIRITUAL(R.string.settings_cat_spiritual, Icons.Rounded.AutoAwesome),
     GRID(R.string.settings_cat_grid, Icons.Rounded.GridView),
     WALLPAPER(R.string.settings_cat_wallpaper, Icons.Rounded.Wallpaper),
@@ -100,6 +103,7 @@ fun SettingsScreen(
     onExportThemeJson: () -> Unit,
     onImportThemeJson: () -> Unit,
     onUpdateGrid: ((GridConfig) -> GridConfig) -> Unit,
+    onResetWin11Layout: () -> Unit,
     onUpdateWallpaper: ((WallpaperConfig) -> WallpaperConfig) -> Unit,
     onPickWallpaperImage: () -> Unit,
     onSetBadgesEnabled: (Boolean) -> Unit,
@@ -110,6 +114,7 @@ fun SettingsScreen(
     onRestoreLocalBackup: () -> Unit,
     onExportSafBackup: () -> Unit,
     onImportSafBackup: () -> Unit,
+    clockSettingsContent: @Composable () -> Unit = {},
     spiritualSettingsContent: @Composable () -> Unit = {},
     iconPacksContent: @Composable () -> Unit = {},
     gesturesContent: @Composable () -> Unit = {},
@@ -200,6 +205,7 @@ fun SettingsScreen(
                                 onExportThemeJson = onExportThemeJson,
                                 onImportThemeJson = onImportThemeJson,
                                 onUpdateGrid = onUpdateGrid,
+                                onResetWin11Layout = onResetWin11Layout,
                                 onUpdateWallpaper = onUpdateWallpaper,
                                 onPickWallpaperImage = onPickWallpaperImage,
                                 onSetBadgesEnabled = onSetBadgesEnabled,
@@ -210,6 +216,7 @@ fun SettingsScreen(
                                 onRestoreLocalBackup = onRestoreLocalBackup,
                                 onExportSafBackup = onExportSafBackup,
                                 onImportSafBackup = onImportSafBackup,
+                                clockSettingsContent = clockSettingsContent,
                                 spiritualSettingsContent = spiritualSettingsContent,
                                 iconPacksContent = iconPacksContent,
                                 gesturesContent = gesturesContent,
@@ -255,6 +262,7 @@ fun SettingsScreen(
                                 onExportThemeJson = onExportThemeJson,
                                 onImportThemeJson = onImportThemeJson,
                                 onUpdateGrid = onUpdateGrid,
+                                onResetWin11Layout = onResetWin11Layout,
                                 onUpdateWallpaper = onUpdateWallpaper,
                                 onPickWallpaperImage = onPickWallpaperImage,
                                 onSetBadgesEnabled = onSetBadgesEnabled,
@@ -265,6 +273,7 @@ fun SettingsScreen(
                                 onRestoreLocalBackup = onRestoreLocalBackup,
                                 onExportSafBackup = onExportSafBackup,
                                 onImportSafBackup = onImportSafBackup,
+                                clockSettingsContent = clockSettingsContent,
                                 spiritualSettingsContent = spiritualSettingsContent,
                                 iconPacksContent = iconPacksContent,
                                 gesturesContent = gesturesContent,
@@ -289,6 +298,7 @@ private fun SettingsDetailBody(
     onExportThemeJson: () -> Unit,
     onImportThemeJson: () -> Unit,
     onUpdateGrid: ((GridConfig) -> GridConfig) -> Unit,
+    onResetWin11Layout: () -> Unit,
     onUpdateWallpaper: ((WallpaperConfig) -> WallpaperConfig) -> Unit,
     onPickWallpaperImage: () -> Unit,
     onSetBadgesEnabled: (Boolean) -> Unit,
@@ -299,6 +309,7 @@ private fun SettingsDetailBody(
     onRestoreLocalBackup: () -> Unit,
     onExportSafBackup: () -> Unit,
     onImportSafBackup: () -> Unit,
+    clockSettingsContent: @Composable () -> Unit,
     spiritualSettingsContent: @Composable () -> Unit,
     iconPacksContent: @Composable () -> Unit,
     gesturesContent: @Composable () -> Unit,
@@ -308,6 +319,7 @@ private fun SettingsDetailBody(
     val tokens = LocalSakinaTokens.current
 
     when (section) {
+        SettingsSection.CLOCKS -> clockSettingsContent()
         SettingsSection.SPIRITUAL -> spiritualSettingsContent()
 
         SettingsSection.THEME -> {
@@ -345,7 +357,33 @@ private fun SettingsDetailBody(
 
             HorizontalDivider(color = tokens.border)
 
-            // Color Mode
+            // 1-Tap Full Color Theme Mood Presets
+            Text(stringResource(R.string.theme_quick_moods), style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SettingsChip(stringResource(R.string.theme_mood_win11), draft.mode == ThemeMode.DARK && draft.accentHex == "#60CDFF") {
+                    draft = draft.copy(mode = ThemeMode.DARK, accentHex = "#60CDFF", dockBgHex = "#141A26", drawerBgHex = "#111722")
+                }
+                SettingsChip(stringResource(R.string.theme_mood_sakina), draft.accentHex == "#5EEAD4") {
+                    draft = draft.copy(mode = ThemeMode.DARK, accentHex = "#5EEAD4", dockBgHex = "#081B18", drawerBgHex = "#071715")
+                }
+                SettingsChip(stringResource(R.string.theme_mood_light), draft.mode == ThemeMode.LIGHT) {
+                    draft = draft.copy(mode = ThemeMode.LIGHT, accentHex = "#0078D4", dockBgHex = "#F3F6FA", drawerBgHex = "#FFFFFF")
+                }
+                SettingsChip(stringResource(R.string.theme_mood_gold), draft.accentHex == "#E7C27D") {
+                    draft = draft.copy(mode = ThemeMode.DARK, accentHex = "#E7C27D", dockBgHex = "#171410", drawerBgHex = "#12100C")
+                }
+                SettingsChip(stringResource(R.string.theme_mood_rose), draft.accentHex == "#F472B6") {
+                    draft = draft.copy(mode = ThemeMode.DARK, accentHex = "#F472B6", dockBgHex = "#1E111B", drawerBgHex = "#160D14")
+                }
+                SettingsChip(stringResource(R.string.theme_mood_violet), draft.accentHex == "#C4B5FD") {
+                    draft = draft.copy(mode = ThemeMode.DARK, accentHex = "#C4B5FD", dockBgHex = "#141126", drawerBgHex = "#0E0B1D")
+                }
+            }
+
+            // Theme Mode
             Text(stringResource(R.string.theme_mode_label), style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsChip(stringResource(R.string.theme_mode_system), draft.mode == ThemeMode.SYSTEM) { draft = draft.copy(mode = ThemeMode.SYSTEM) }
@@ -368,7 +406,7 @@ private fun SettingsDetailBody(
                 label = stringResource(R.string.theme_dock_bg_label, (draft.dockAlpha * 100).roundToInt()),
                 currentHex = draft.dockBgHex,
                 presets = AccentPresets.panelBgSwatches,
-                hexHint = "#101827",
+                hexHint = "#141A26",
                 invalidMessage = stringResource(R.string.theme_hex_invalid),
                 onHexSelected = { draft = draft.copy(dockBgHex = it) }
             )
@@ -379,7 +417,7 @@ private fun SettingsDetailBody(
                 label = stringResource(R.string.theme_drawer_bg_label, (draft.drawerAlpha * 100).roundToInt()),
                 currentHex = draft.drawerBgHex,
                 presets = AccentPresets.panelBgSwatches,
-                hexHint = "#0B111E",
+                hexHint = "#111722",
                 invalidMessage = stringResource(R.string.theme_hex_invalid),
                 onHexSelected = { draft = draft.copy(drawerBgHex = it) }
             )
@@ -389,16 +427,19 @@ private fun SettingsDetailBody(
             Text(stringResource(R.string.theme_corner_radius, draft.cornerRadiusDp.roundToInt()), style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
             Slider(value = draft.cornerRadiusDp, onValueChange = { draft = draft.copy(cornerRadiusDp = it) }, valueRange = 0f..32f)
 
-            // Font Family Choice
+            // All 11 Bundled Font Families
             Text(stringResource(R.string.theme_font_label), style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsChip(stringResource(R.string.theme_font_ibm), draft.fontChoice == FontChoice.IBM_PLEX_ARABIC) { draft = draft.copy(fontChoice = FontChoice.IBM_PLEX_ARABIC) }
-                SettingsChip(stringResource(R.string.theme_font_system), draft.fontChoice == FontChoice.SYSTEM_SANS) { draft = draft.copy(fontChoice = FontChoice.SYSTEM_SANS) }
-                SettingsChip(stringResource(R.string.theme_font_amiri), draft.fontChoice == FontChoice.AMIRI_SERIF) { draft = draft.copy(fontChoice = FontChoice.AMIRI_SERIF) }
-                SettingsChip(stringResource(R.string.theme_font_mono), draft.fontChoice == FontChoice.MONOSPACE) { draft = draft.copy(fontChoice = FontChoice.MONOSPACE) }
+                FontChoice.entries.forEach { font ->
+                    SettingsChip(
+                        label = stringResource(fontChoiceTitleRes(font)),
+                        selected = draft.fontChoice == font,
+                        onClick = { draft = draft.copy(fontChoice = font) }
+                    )
+                }
             }
 
             // Glass / Blur Panels Toggle
@@ -435,13 +476,99 @@ private fun SettingsDetailBody(
             SettingsSlider(stringResource(R.string.grid_dock_count, g.dockMaxIcons), g.dockMaxIcons.toFloat(), 4f..10f, 5) {
                 onUpdateGrid { cur -> cur.copy(dockMaxIcons = it.roundToInt()) }
             }
+            SettingsSwitchRow(stringResource(R.string.grid_center_taskbar), g.centerTaskbarIcons) {
+                onUpdateGrid { cur -> cur.copy(centerTaskbarIcons = it) }
+            }
             SettingsSwitchRow(stringResource(R.string.grid_dock_autohide), g.dockAutoHide) {
                 onUpdateGrid { cur -> cur.copy(dockAutoHide = it) }
+            }
+            HorizontalDivider(color = tokens.border)
+            OutlinedButton(onClick = onResetWin11Layout, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.grid_reset_win11_layout))
             }
         }
 
         SettingsSection.WALLPAPER -> {
             val wp = config.wallpaper
+            Text(stringResource(R.string.wallpaper_presets_label), style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                val presetNames = listOf(
+                    WallpaperPreset.WIN11_BLOOM_DARK to R.string.wallpaper_preset_win11_dark,
+                    WallpaperPreset.SAKINA_EMERALD_BLOOM to R.string.wallpaper_preset_sakina_emerald,
+                    WallpaperPreset.WIN11_BLOOM_LIGHT to R.string.wallpaper_preset_win11_light,
+                    WallpaperPreset.MIDNIGHT_AURORA to R.string.wallpaper_preset_midnight,
+                    WallpaperPreset.WARM_SAND_HORIZON to R.string.wallpaper_preset_warm_sand,
+                    WallpaperPreset.OCEAN_DEEP_GLASS to R.string.wallpaper_preset_ocean,
+                    WallpaperPreset.ROSE_QUARTZ_BLOOM to R.string.wallpaper_preset_rose,
+                    WallpaperPreset.ROYAL_GOLD_NOIR to R.string.wallpaper_preset_gold_noir,
+                    WallpaperPreset.FOREST_MIST_CALM to R.string.wallpaper_preset_forest,
+                    WallpaperPreset.CUSTOM_GRADIENT to R.string.wallpaper_preset_custom
+                )
+                presetNames.forEach { (preset, labelRes) ->
+                    val pal = com.sakeena.launcher.ui.desktop.paletteForPreset(preset, wp.customStartHex, wp.customEndHex)
+                    val selected = !wp.useSystemWallpaper && wp.customImagePath.isBlank() && wp.preset == preset
+                    Column(
+                        modifier = Modifier
+                            .width(122.dp)
+                            .clip(RoundedCornerShape(tokens.cornerRadius))
+                            .background(tokens.surfaceElevated)
+                            .border(
+                                width = if (selected) 2.dp else 1.dp,
+                                color = if (selected) tokens.accent else tokens.border,
+                                shape = RoundedCornerShape(tokens.cornerRadius)
+                            )
+                            .clickable {
+                                onUpdateWallpaper { cur ->
+                                    cur.copy(preset = preset, customImagePath = "", useSystemWallpaper = false)
+                                }
+                            }
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(62.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.linearGradient(
+                                        listOf(pal.bgStart, pal.petalA, pal.petalB)
+                                    )
+                                )
+                        )
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selected) tokens.accent else tokens.textPrimary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            if (wp.preset == WallpaperPreset.CUSTOM_GRADIENT && wp.customImagePath.isBlank() && !wp.useSystemWallpaper) {
+                HexColorPickerRow(
+                    label = stringResource(R.string.wallpaper_custom_color1),
+                    currentHex = wp.customStartHex,
+                    presets = AccentPresets.panelBgSwatches + AccentPresets.swatches,
+                    hexHint = "#061634",
+                    invalidMessage = stringResource(R.string.theme_hex_invalid),
+                    onHexSelected = { hex -> onUpdateWallpaper { cur -> cur.copy(customStartHex = hex) } }
+                )
+                HexColorPickerRow(
+                    label = stringResource(R.string.wallpaper_custom_color2),
+                    currentHex = wp.customEndHex,
+                    presets = AccentPresets.swatches + AccentPresets.panelBgSwatches,
+                    hexHint = "#0F766E",
+                    invalidMessage = stringResource(R.string.theme_hex_invalid),
+                    onHexSelected = { hex -> onUpdateWallpaper { cur -> cur.copy(customEndHex = hex) } }
+                )
+            }
+
             Button(onClick = onPickWallpaperImage, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.wallpaper_pick_image))
             }

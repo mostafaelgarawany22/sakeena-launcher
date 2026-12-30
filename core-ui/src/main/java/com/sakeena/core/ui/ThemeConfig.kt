@@ -15,8 +15,15 @@ enum class ThemeMode {
 @Serializable
 enum class FontChoice {
     IBM_PLEX_ARABIC,
-    SYSTEM_SANS,
+    CAIRO,
+    TAJAWAL,
     AMIRI_SERIF,
+    AREF_RUQAA,
+    REEM_KUFI,
+    ORBITRON,
+    PLAYFAIR_DISPLAY,
+    JETBRAINS_MONO,
+    SYSTEM_SANS,
     MONOSPACE
 }
 
@@ -30,13 +37,13 @@ enum class StatusBarContrast {
 @Serializable
 data class ThemeConfig(
     val mode: ThemeMode = ThemeMode.DARK,
-    val accentHex: String = "#5EEAD4",
-    val dockBgHex: String = "#101827",
-    val dockAlpha: Float = 0.84f,
-    val drawerBgHex: String = "#0B111E",
-    val drawerAlpha: Float = 0.92f,
-    val cornerRadiusDp: Float = 18f,
-    val fontChoice: FontChoice = FontChoice.IBM_PLEX_ARABIC,
+    val accentHex: String = "#60CDFF",
+    val dockBgHex: String = "#141A26",
+    val dockAlpha: Float = 0.80f,
+    val drawerBgHex: String = "#111722",
+    val drawerAlpha: Float = 0.90f,
+    val cornerRadiusDp: Float = 12f,
+    val fontChoice: FontChoice = FontChoice.CAIRO,
     val glassBlurEnabled: Boolean = true,
     val statusBarContrast: StatusBarContrast = StatusBarContrast.AUTO,
     val statusBarTintHex: String = "#00000000",
@@ -45,29 +52,29 @@ data class ThemeConfig(
 
 object AccentPresets {
     val swatches: List<String> = listOf(
-        "#5EEAD4", // Calm Teal
-        "#38BDF8", // Sky Blue
+        "#60CDFF", // Windows 11 Sky Blue
+        "#0078D4", // Windows 11 Fluent Blue
+        "#5EEAD4", // Sakina Calm Teal
+        "#34D399", // Emerald Mist
         "#818CF8", // Soft Indigo
-        "#C4B5FD", // Lavender
-        "#FDA4AF", // Sakura Rose
-        "#FDBA74", // Warm Coral
+        "#C4B5FD", // Midnight Lavender
+        "#F472B6", // Sakura Rose
+        "#FB923C", // Sunset Amber
         "#E7C27D", // Warm Gold
-        "#6EE7B7", // Emerald Mint
-        "#F472B6", // Orchid Pink
         "#94A3B8"  // Cool Slate
     )
 
     val panelBgSwatches: List<String> = listOf(
-        "#101827",
-        "#0B111E",
-        "#000000",
-        "#091D19",
+        "#141A26",
+        "#111722",
+        "#0A0F1A",
+        "#081B18",
         "#1A142D",
         "#211812",
         "#FFFFFF",
-        "#F4F2EC",
+        "#F3F6FA",
         "#EDF4EE",
-        "#FDF2F5"
+        "#F8F5F0"
     )
 }
 
