@@ -1,4 +1,294 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">سكينة</string>
+    <string name="app_name">Sakina</string>
+    <string name="app_display_name">Sakina (سكينة)</string>
+    <string name="notif_listener_label">Sakina Unread Badges &amp; Focus Notifications</string>
+
+    <!-- Common -->
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_add">Add</string>
+    <string name="action_open">Open</string>
+    <string name="action_enable">Enable</string>
+    <string name="action_grant">Grant Access</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_done">Done</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_search">Search</string>
+    <string name="action_send">Send</string>
+    <string name="action_copy">Copy</string>
+    <string name="status_enabled">Enabled</string>
+    <string name="status_disabled">Disabled</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_disconnected">Disconnected</string>
+
+    <!-- Home / Desktop -->
+    <string name="home_set_default_banner">Sakina is not set as the default launcher yet.</string>
+    <string name="home_set_default_cta">Set as Default Launcher</string>
+    <string name="home_default_active">Sakina is your active HOME launcher</string>
+    <string name="home_page_indicator">Page %1$d of %2$d</string>
+    <string name="home_add_page">Add Page</string>
+    <string name="home_add_widget">Add Widget</string>
+    <string name="home_add_app_shortcut">Add App Shortcut</string>
+    <string name="home_open_focus">Focus Screen</string>
+    <string name="home_menu_remove">Remove from Desktop</string>
+    <string name="home_menu_resize">Resize</string>
+    <string name="home_menu_move">Move / Rearrange</string>
+    <string name="home_menu_app_info">App Info</string>
+    <string name="home_menu_icon_override">Custom Icon Override</string>
+    <string name="home_menu_pin_dock">Pin to Taskbar</string>
+    <string name="home_menu_unpin_dock">Unpin from Taskbar</string>
+    <string name="home_menu_hide_app">Hide App</string>
+    <string name="home_menu_send_phone">Send to Paired Phone</string>
+    <string name="home_resize_title">Resize Item (Columns × Rows)</string>
+    <string name="home_drag_hint">Tap an empty cell to move \"%1$s\" here, or cancel</string>
+    <string name="home_empty_hint">Long-press anywhere on the desktop to add apps, widgets, or customize.</string>
+    <string name="home_target_missing">This app or shortcut is no longer installed.</string>
+
+    <!-- Built-in Desktop Widgets -->
+    <string name="widget_picker_title">Add Desktop Widget</string>
+    <string name="widget_clock_title">Desktop Clock &amp; Date</string>
+    <string name="widget_focus_title">Focus Screen Launcher</string>
+    <string name="widget_weather_title">Weather &amp; Day Card</string>
+    <string name="widget_system_title">Android System Widgets</string>
+    <string name="widget_system_pick">Pick Installed App Widget</string>
+    <string name="widget_weather_sample">Cairo • 22°C • Clear &amp; Calm</string>
+
+    <!-- Taskbar / Dock -->
+    <string name="taskbar_search_hint">Search apps &amp; contacts…</string>
+    <string name="taskbar_all_apps">App Drawer</string>
+    <string name="taskbar_recents">Recent Windows</string>
+    <string name="taskbar_voice">Voice Assistant</string>
+    <string name="taskbar_settings">Settings</string>
+    <string name="taskbar_running_label">Running</string>
+    <string name="taskbar_show_hint">Show Taskbar</string>
+
+    <!-- App Drawer -->
+    <string name="drawer_title">App Drawer</string>
+    <string name="drawer_search_hint">Search installed apps…</string>
+    <string name="drawer_folders">Folders</string>
+    <string name="drawer_new_folder">New Folder</string>
+    <string name="drawer_folder_name_hint">Folder name…</string>
+    <string name="drawer_add_to_folder">Add to Folder</string>
+    <string name="drawer_add_to_desktop">Add to Desktop</string>
+    <string name="drawer_hidden_apps">Hidden Apps (%1$d)</string>
+    <string name="drawer_unhide">Unhide</string>
+    <string name="drawer_no_results">No matching apps found.</string>
+    <string name="drawer_swipe_hint">Swipe horizontally for pages</string>
+
+    <!-- Global Search -->
+    <string name="search_title">Global Search</string>
+    <string name="search_apps_section">Installed Apps</string>
+    <string name="search_contacts_section">Contacts</string>
+    <string name="search_contacts_prompt">Allow Contacts access only when you want to search contacts here.</string>
+    <string name="search_contacts_grant">Enable Contact Search</string>
+    <string name="search_empty">Type to search installed apps or contacts…</string>
+
+    <!-- Recents as Windows -->
+    <string name="recents_title">Recent Windows</string>
+    <string name="recents_usage_required_title">Usage Access Needed for Recent Apps</string>
+    <string name="recents_usage_required_desc">Modern Android restricts ActivityManager.getRunningTasks(). Sakina uses UsageStats to show recently used apps as window cards. Grant Usage Access to populate live recents, or use your pinned apps below.</string>
+    <string name="recents_grant_usage">Open Usage Access Settings</string>
+    <string name="recents_fallback_title">Quick Launch Fallback (Pinned &amp; Popular Apps)</string>
+    <string name="recents_last_used">Last used %1$s</string>
+    <string name="recents_empty">No recent app activity recorded yet.</string>
+
+    <!-- Focus Screen (never a lock screen) -->
+    <string name="focus_screen_title">Focus Screen</string>
+    <string name="focus_screen_subtitle">In-launcher calm dashboard (not a system lock screen)</string>
+    <string name="focus_notifications_title">Notifications</string>
+    <string name="focus_no_notifications">All clear — no active notifications.</string>
+    <string name="focus_enable_notifs">Enable Notification Access to view live notifications &amp; unread badges</string>
+    <string name="focus_return_desktop">Return to Desktop</string>
+
+    <!-- Settings Categories -->
+    <string name="settings_title">Sakina Settings</string>
+    <string name="settings_cat_theme">Theme &amp; Personalization</string>
+    <string name="settings_cat_grid">Desktop, Dock &amp; Drawer Grid</string>
+    <string name="settings_cat_wallpaper">Wallpaper</string>
+    <string name="settings_cat_statusbar">Status Bar</string>
+    <string name="settings_cat_iconpacks">Icon Packs &amp; Overrides</string>
+    <string name="settings_cat_gestures">Gestures</string>
+    <string name="settings_cat_hidden">Hidden Apps &amp; Badges</string>
+    <string name="settings_cat_voice">Voice Assistant</string>
+    <string name="settings_cat_phone">Phone Connection (Optional)</string>
+    <string name="settings_cat_backup">Backup &amp; Restore</string>
+    <string name="settings_cat_about">About Sakina</string>
+
+    <!-- Theme Engine Settings -->
+    <string name="theme_live_preview">Live Theme Preview</string>
+    <string name="theme_preview_unsaved">Previewing changes — tap Apply to save</string>
+    <string name="theme_mode_label">Color Mode</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_accent_label">Accent Color (Presets + Hex)</string>
+    <string name="theme_hex_hint">#5EEAD4</string>
+    <string name="theme_hex_invalid">Enter valid #RRGGBB or #AARRGGBB hex</string>
+    <string name="theme_dock_bg_label">Taskbar Background &amp; Alpha (%1$d%%)</string>
+    <string name="theme_drawer_bg_label">Drawer Background &amp; Alpha (%1$d%%)</string>
+    <string name="theme_corner_radius">Unified Corner Radius (%1$d dp)</string>
+    <string name="theme_font_label">Font Family</string>
+    <string name="theme_font_ibm">IBM Plex Arabic</string>
+    <string name="theme_font_system">System Sans</string>
+    <string name="theme_font_amiri">Amiri Serif</string>
+    <string name="theme_font_mono">Monospace</string>
+    <string name="theme_glass_blur">Glass / Blur Panels</string>
+    <string name="theme_export_json">Export Theme JSON</string>
+    <string name="theme_import_json">Import Theme JSON</string>
+    <string name="theme_applied_toast">Theme applied</string>
+    <string name="theme_exported_toast">Theme JSON exported</string>
+    <string name="theme_imported_toast">Theme JSON imported</string>
+    <string name="theme_import_failed">Invalid theme JSON file</string>
+
+    <!-- Grid & Dock Settings -->
+    <string name="grid_desktop_cols">Desktop Columns (%1$d)</string>
+    <string name="grid_desktop_rows">Desktop Rows (%1$d)</string>
+    <string name="grid_drawer_cols">Drawer Columns (%1$d)</string>
+    <string name="grid_drawer_rows">Drawer Rows (%1$d)</string>
+    <string name="grid_icon_size">Icon Size (%1$d dp)</string>
+    <string name="grid_label_size">Label Size (%1$d sp)</string>
+    <string name="grid_show_labels">Show App Labels</string>
+    <string name="grid_dock_count">Taskbar Pinned Icon Limit (%1$d)</string>
+    <string name="grid_dock_autohide">Auto-hide Taskbar</string>
+
+    <!-- Wallpaper Settings -->
+    <string name="wallpaper_pick_image">Choose Wallpaper from Gallery</string>
+    <string name="wallpaper_use_system">Use Tablet System Wallpaper</string>
+    <string name="wallpaper_crop_mode">Crop / Scale Mode</string>
+    <string name="wallpaper_crop_fill">Center Crop (Fill)</string>
+    <string name="wallpaper_crop_fit">Fit Screen</string>
+    <string name="wallpaper_scroll_mode">Per-page Wallpaper Scroll</string>
+    <string name="wallpaper_blur_slider">Wallpaper Blur (%1$d dp)</string>
+    <string name="wallpaper_dim_slider">Wallpaper Dim (%1$d%%)</string>
+    <string name="wallpaper_updated_toast">Wallpaper updated</string>
+
+    <!-- Status Bar Settings -->
+    <string name="statusbar_contrast_label">Status Bar Icon Contrast</string>
+    <string name="statusbar_contrast_auto">Auto</string>
+    <string name="statusbar_contrast_light">Light Icons</string>
+    <string name="statusbar_contrast_dark">Dark Icons</string>
+    <string name="statusbar_tint_label">Status Bar Tint Hex</string>
+    <string name="statusbar_hide_desktop">Hide Status Bar on Desktop Only</string>
+    <string name="statusbar_limit_note">Android does not allow replacing the system status bar; Sakina only controls tint, icon contrast, and desktop visibility.</string>
+
+    <!-- Icon Packs -->
+    <string name="iconpack_default">System Default Icons</string>
+    <string name="iconpack_installed_title">Installed Icon Packs (ADW / Nova)</string>
+    <string name="iconpack_none_found">No ADW/Nova-compatible icon pack APKs installed on this tablet.</string>
+    <string name="iconpack_per_app_title">Per-App Icon Overrides (%1$d)</string>
+    <string name="iconpack_override_clear">Clear Override</string>
+    <string name="iconpack_missing_fallback">Selected icon pack was removed — using system icons safely.</string>
+
+    <!-- Gestures -->
+    <string name="gesture_swipe_up">Desktop Swipe Up</string>
+    <string name="gesture_swipe_down">Desktop Swipe Down</string>
+    <string name="gesture_two_finger">Two-Finger Swipe</string>
+    <string name="gesture_double_tap">Desktop Double Tap</string>
+    <string name="gesture_long_press">Desktop Long Press</string>
+    <string name="gesture_action_none">None</string>
+    <string name="gesture_action_drawer">Open App Drawer</string>
+    <string name="gesture_action_recents">Open Recent Windows</string>
+    <string name="gesture_action_focus">Open Focus Screen</string>
+    <string name="gesture_action_search">Open Global Search</string>
+    <string name="gesture_action_voice">Open Voice Assistant</string>
+    <string name="gesture_action_notifs">Expand Notification Shade</string>
+    <string name="gesture_action_settings">Open Settings</string>
+    <string name="gesture_action_launch_app">Launch App: %1$s</string>
+    <string name="gesture_pick_app">Assign an App…</string>
+
+    <!-- Badges & Hidden -->
+    <string name="badges_enable">Show Unread Notification Badges</string>
+    <string name="badges_permission_title">Notification Access for Unread Badges</string>
+    <string name="badges_open_settings">Open Notification Listener Settings</string>
+
+    <!-- Voice Assistant -->
+    <string name="voice_title">Sakina Voice Assistant</string>
+    <string name="voice_show_mic">Show Floating Mic Button on Taskbar</string>
+    <string name="voice_long_press_toggle">Long-press Desktop Opens Voice Assistant</string>
+    <string name="voice_long_press_hint">Tip: You can also customize all desktop gestures in Settings &gt; Gestures.</string>
+    <string name="voice_language_label">Speech &amp; TTS Language</string>
+    <string name="voice_lang_ar_eg">العربية (مصر — ar-EG)</string>
+    <string name="voice_lang_ar_sa">العربية (ar-SA)</string>
+    <string name="voice_lang_en_us">English (en-US)</string>
+    <string name="voice_backend_label">Assistant Backend</string>
+    <string name="voice_backend_local">Local Offline Stub (Built-in Commands)</string>
+    <string name="voice_backend_http">Custom HTTP API Backend</string>
+    <string name="voice_http_url">Endpoint URL</string>
+    <string name="voice_http_key">Bearer API Key (Optional)</string>
+    <string name="voice_tap_to_speak">Tap microphone to speak</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_thinking">Thinking…</string>
+    <string name="voice_text_fallback_hint">Or type a command or question…</string>
+    <string name="voice_mic_permission">Microphone permission is required for speech recognition.</string>
+    <string name="voice_stt_unavailable">No speech recognition service is installed on this tablet; you can type commands below.</string>
+    <string name="voice_wakeword_note">Continuous always-on wake-word listening is intentionally out of scope in this version to protect tablet battery life and avoid background microphone contention without a privileged DSP hotword enrollment.</string>
+
+    <!-- Phone Connection -->
+    <string name="phone_enable_toggle">Enable Paired Phone Connection</string>
+    <string name="phone_disabled_note">Phone connection is optional and turned off. Enable it to mirror notifications from the Sakina Companion app over local Wi-Fi WebSocket.</string>
+    <string name="phone_companion_hint">Install Sakina Companion on your phone, enable Notification Access, start the bridge, and enter its ws:// address and pairing token below.</string>
+    <string name="phone_status_disconnected">Status: Disconnected</string>
+    <string name="phone_status_connecting">Status: Connecting…</string>
+    <string name="phone_status_connected">Status: Connected to Phone</string>
+    <string name="phone_status_error">Connection Error: %1$s</string>
+    <string name="phone_ws_url">Companion WebSocket URL</string>
+    <string name="phone_ws_hint">ws://192.168.1.10:8766</string>
+    <string name="phone_ws_token">Pairing Token</string>
+    <string name="phone_connect_btn">Connect to Phone</string>
+    <string name="phone_disconnect_btn">Disconnect</string>
+    <string name="phone_mirrored_title">Mirrored Phone Notifications (%1$d)</string>
+    <string name="phone_empty_mirrored">No mirrored phone notifications yet.</string>
+    <string name="phone_send_text_hint">Share text or link to paired phone…</string>
+    <string name="phone_send_action">Send to Phone</string>
+    <string name="phone_clipboard_stub">Sync Clipboard (Stub)</string>
+    <string name="phone_clipboard_stub_msg">Clipboard sync stub triggered — sends current clipboard text over the companion WebSocket when connected.</string>
+    <string name="phone_clipboard_empty_toast">Tablet clipboard is empty</string>
+    <string name="phone_sent_toast">Sent to paired phone</string>
+    <string name="phone_not_connected_toast">Not connected to paired phone — check Settings &gt; Phone Connection</string>
+    <string name="phone_last_clipboard">Last clipboard from phone: %1$s</string>
+
+    <!-- Backup & Restore -->
+    <string name="backup_local_save">Save Local JSON Backup</string>
+    <string name="backup_local_restore">Restore Latest Local Backup</string>
+    <string name="backup_saf_export">Export Full Backup (SAF)</string>
+    <string name="backup_saf_import">Import Full Backup (SAF)</string>
+    <string name="backup_saved_toast">Backup saved successfully</string>
+    <string name="backup_restored_toast">Configuration restored without restart</string>
+    <string name="backup_failed_toast">Backup or restore failed</string>
+
+    <!-- About -->
+    <string name="about_version_line">Version %1$s (Build %2$d)</string>
+    <string name="about_package_line">Application ID: %1$s</string>
+    <string name="about_desc">Sakina (سكينة) turns your Android tablet into a calm, desktop-class workspace with full personalization.</string>
+    <string name="about_limits_title">Android Platform Boundaries</string>
+    <string name="about_limits_body">• The system notification shade cannot be replaced by a third-party launcher.\n• The system lock screen cannot be replaced; Sakina provides an in-launcher Focus Screen instead.\n• The status bar cannot be replaced; Sakina controls its tint, icon contrast, and desktop-only visibility.\n• Continuous wake-word listening is out of scope to preserve battery life and privacy.</string>
+
+    <!-- Adhkar, Quran Verses & Prayer Times -->
+    <string name="settings_cat_spiritual">Adhkar &amp; Prayer Times</string>
+    <string name="widget_adhkar_title">Adhkar &amp; Verses</string>
+    <string name="widget_prayer_title">Prayer Times &amp; Hijri</string>
+    <string name="spiritual_sheet_title">Sakina Adhkar, Verses &amp; Prayers</string>
+    <string name="spiritual_tab_adhkar">Adhkar &amp; Verses</string>
+    <string name="spiritual_tab_prayers">Prayer Times</string>
+    <string name="spiritual_tab_tasbih">Tasbih Counter</string>
+    <string name="spiritual_cat_all">All</string>
+    <string name="spiritual_cat_verses">Tranquility Verses</string>
+    <string name="spiritual_cat_productivity">Focus &amp; Knowledge</string>
+    <string name="spiritual_cat_morning">Morning</string>
+    <string name="spiritual_cat_evening">Evening</string>
+    <string name="spiritual_next_dhikr">Next Verse / Dhikr</string>
+    <string name="spiritual_repeat_badge">Repeat ×%1$d</string>
+    <string name="spiritual_next_prayer">Next: %1$s in %2$s</string>
+    <string name="spiritual_city_label">Prayer Times City (Offline)</string>
+    <string name="spiritual_show_banner">Show Top Adhkar &amp; Prayer Bar on Desktop</string>
+    <string name="spiritual_show_focus">Show Verse &amp; Next Prayer on Focus Screen</string>
+    <string name="spiritual_open_sheet">Open Adhkar, Tasbih &amp; Prayer Times</string>
+    <string name="spiritual_tasbih_tap">Tap to Count</string>
+    <string name="spiritual_tasbih_reset">Reset Counter</string>
+    <string name="spiritual_copied_toast">Copied to clipboard</string>
 </resources>

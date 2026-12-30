@@ -1,6 +1,9 @@
 package com.sakeena.launcher
 
 import android.Manifest
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -9,73 +12,593 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.sakeena.launcher.ui.SakeenaViewModel
-import com.sakeena.launcher.ui.tablet.ActiveOverlay
-import com.sakeena.launcher.ui.tablet.TabletLauncherScreen
-import com.sakeena.launcher.ui.theme.SakeenaTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.sakeena.core.ui.LocalSakinaTokens
+import com.sakeena.core.ui.SakinaTheme
+import com.sakeena.core.ui.StatusBarContrast
+import com.sakeena.launcher.data.GestureActionType
+import com.sakeena.launcher.data.GestureBinding
+import com.sakeena.launcher.iconpacks.IconPackManager
+import com.sakeena.launcher.islamic.AdhkarCatalog
+import com.sakeena.launcher.notifications.SakinaNotificationListener
+import com.sakeena.launcher.phonelink.PhoneLinkSettingsPane
+import com.sakeena.launcher.system.AppCatalog
+import com.sakeena.launcher.system.ContactsSearchHelper
+import com.sakeena.launcher.ui.LauncherViewModel
+import com.sakeena.launcher.ui.desktop.DesktopWallpaperLayer
+import com.sakeena.launcher.ui.desktop.DesktopWorkspace
+import com.sakeena.launcher.ui.desktop.FocusScreenOverlay
+import com.sakeena.launcher.ui.dock.DesktopTaskbar
+import com.sakeena.launcher.ui.drawer.AppDrawerScreen
+import com.sakeena.launcher.ui.recents.RecentsCarouselOverlay
+import com.sakeena.launcher.ui.search.GlobalSearchOverlay
+import com.sakeena.launcher.ui.settings.GesturesSettingsPane
+import com.sakeena.launcher.ui.settings.IconPacksSettingsPane
+import com.sakeena.launcher.ui.settings.SettingsScreen
+import com.sakeena.launcher.ui.settings.SettingsSection
+import com.sakeena.launcher.ui.spiritual.AdhkarAndPrayerOverlay
+import com.sakeena.launcher.ui.spiritual.DesktopAdhkarTopBanner
+import com.sakeena.launcher.ui.spiritual.SpiritualSettingsPane
+import com.sakeena.launcher.voice.AssistantAction
+import com.sakeena.launcher.voice.VoiceAssistantOverlay
+import com.sakeena.launcher.voice.VoiceSettingsPane
+
+enum class ActivePanel {
+    NONE,
+    DRAWER,
+    RECENTS,
+    SEARCH,
+    FOCUS,
+    SETTINGS,
+    VOICE,
+    SPIRITUAL
+}
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: SakeenaViewModel by viewModels()
+    private val viewModel: LauncherViewModel by viewModels()
+    private lateinit var appWidgetHost: AppWidgetHost
+    private var pendingWidgetPage: Int = 0
+    private var pendingWidgetId: Int = -1
 
+    @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        appWidgetHost = AppWidgetHost(this, APPWIDGET_HOST_ID)
 
         setContent {
-            val prefs by viewModel.preferences.collectAsState()
-            var activeOverlay by remember { mutableStateOf(ActiveOverlay.NONE) }
-            var islandExpanded by remember { mutableStateOf(false) }
+            val config by viewModel.config.collectAsState()
+            val installedApps by viewModel.installedApps.collectAsState()
+            val recents by viewModel.recents.collectAsState()
+            val isDefaultHome by viewModel.isDefaultHome.collectAsState()
+            val badgeCounts by viewModel.badgeCounts.collectAsState()
+            val notifications by viewModel.combinedNotifications.collectAsState()
+            val phoneLinkState by viewModel.phoneLinkState.collectAsState()
+            val phoneLinkError by viewModel.phoneLinkError.collectAsState()
+            val mirroredPhoneNotifications by viewModel.mirroredPhoneNotifications.collectAsState()
+            val lastPhoneClipboard by viewModel.lastPhoneClipboard.collectAsState()
+            val nowTime by viewModel.nowTime.collectAsState()
+            val dhikrIndex by viewModel.dhikrIndex.collectAsState()
+            val currentDhikr = remember(dhikrIndex) {
+                AdhkarCatalog.items[dhikrIndex.coerceIn(0, AdhkarCatalog.items.lastIndex)]
+            }
+            val iconCacheVersion by viewModel.iconCacheVersion.collectAsState()
+            val toastMessage by viewModel.toastMessage.collectAsState()
 
-            val calendarPermissionLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestPermission()
-            ) {
-                viewModel.refreshSystemData()
+            var activePanel by remember { mutableStateOf(ActivePanel.NONE) }
+            var settingsSection by remember { mutableStateOf(SettingsSection.THEME) }
+            var contactsGranted by remember { mutableStateOf(ContactsSearchHelper.hasContactsPermission(this)) }
+
+            val contactsPermLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { granted -> contactsGranted = granted }
+
+            val micPermLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                if (!granted) {
+                    viewModel.showToast(getString(R.string.voice_mic_permission))
+                }
             }
 
-            val galleryWallpaperLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.GetContent()
-            ) { uri ->
-                if (uri != null) {
-                    viewModel.importCustomWallpaper(uri)
+            val wallpaperPickerLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.GetContent()
+            ) { uri -> uri?.let { viewModel.importWallpaperFromGallery(it) } }
+
+            val exportThemeLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json")
+            ) { uri -> uri?.let { viewModel.exportThemeToUri(it) } }
+
+            val importThemeLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri -> uri?.let { viewModel.importThemeFromUri(it) } }
+
+            val exportBackupLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json")
+            ) { uri -> uri?.let { viewModel.exportFullBackupToUri(it) } }
+
+            val importBackupLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri -> uri?.let { viewModel.importFullBackupFromUri(it) } }
+
+            val widgetConfigureLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.StartActivityForResult()
+            ) { result ->
+                val id = pendingWidgetId
+                if (result.resultCode == RESULT_OK && id >= 0) {
+                    val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
+                    viewModel.addAndroidWidget(pendingWidgetPage, id, info?.loadLabel(packageManager).orEmpty())
+                } else if (id >= 0) {
+                    appWidgetHost.deleteAppWidgetId(id)
+                }
+                pendingWidgetId = -1
+            }
+
+            val widgetPickLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.StartActivityForResult()
+            ) { result ->
+                val id = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
+                if (result.resultCode == RESULT_OK && id >= 0) {
+                    val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
+                    if (info?.configure != null) {
+                        pendingWidgetId = id
+                        widgetConfigureLauncher.launch(
+                            Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                                component = info.configure
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                            }
+                        )
+                    } else {
+                        viewModel.addAndroidWidget(pendingWidgetPage, id, info?.loadLabel(packageManager).orEmpty())
+                    }
+                } else if (id >= 0) {
+                    appWidgetHost.deleteAppWidgetId(id)
                 }
             }
 
             BackHandler(enabled = true) {
-                when {
-                    activeOverlay != ActiveOverlay.NONE -> activeOverlay = ActiveOverlay.NONE
-                    islandExpanded -> islandExpanded = false
-                }
+                if (activePanel != ActivePanel.NONE) activePanel = ActivePanel.NONE
             }
 
-            SakeenaTheme(
-                preset = prefs.theme,
-                accentOverride = prefs.accentOverride,
-                cardOpacity = prefs.cardOpacity,
-                language = prefs.language
-            ) {
-                TabletLauncherScreen(
-                    vm = viewModel,
-                    activeOverlay = activeOverlay,
-                    islandExpanded = islandExpanded,
-                    onChangeOverlay = { activeOverlay = it },
-                    onToggleIsland = { islandExpanded = !islandExpanded },
-                    onPickGalleryWallpaper = { galleryWallpaperLauncher.launch("image/*") },
-                    onRequestCalendarPermission = {
-                        calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+            SakinaTheme(config = config.theme) {
+                val tokens = LocalSakinaTokens.current
+                val pagerState = rememberPagerState(pageCount = { config.desktopPages })
+                val scrollFraction = if (config.desktopPages > 1) {
+                    (pagerState.currentPage + pagerState.currentPageOffsetFraction) / (config.desktopPages - 1).toFloat()
+                } else 0.5f
+
+                LaunchedEffect(config.theme.statusBarContrast, config.theme.hideStatusBarOnDesktop, tokens.isDark, activePanel) {
+                    val controller = WindowCompat.getInsetsController(window, window.decorView)
+                    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    val darkIcons = when (config.theme.statusBarContrast) {
+                        StatusBarContrast.AUTO -> !tokens.isDark
+                        StatusBarContrast.LIGHT_ICONS -> false
+                        StatusBarContrast.DARK_ICONS -> true
                     }
-                )
+                    controller.isAppearanceLightStatusBars = darkIcons
+                    val hideNow = config.theme.hideStatusBarOnDesktop && activePanel == ActivePanel.NONE
+                    if (hideNow) controller.hide(WindowInsetsCompat.Type.statusBars())
+                    else controller.show(WindowInsetsCompat.Type.statusBars())
+                }
+
+                val appLookup = remember(installedApps) { installedApps.associateBy { it.packageName } }
+                val resolveIcon: (String) -> android.graphics.Bitmap? = remember(
+                    config.iconPackPackage,
+                    config.perAppIconOverrides,
+                    appLookup
+                ) {
+                    { pkg ->
+                        IconPackManager.loadIconForApp(
+                            context = this@MainActivity,
+                            app = appLookup[pkg],
+                            packageName = pkg,
+                            activePackPackage = config.iconPackPackage,
+                            perAppOverrides = config.perAppIconOverrides
+                        )
+                    }
+                }
+
+                fun dispatchGesture(binding: GestureBinding) {
+                    when (binding.action) {
+                        GestureActionType.NONE -> Unit
+                        GestureActionType.OPEN_DRAWER -> activePanel = ActivePanel.DRAWER
+                        GestureActionType.OPEN_RECENTS -> {
+                            viewModel.refreshAppsAndStatus()
+                            activePanel = ActivePanel.RECENTS
+                        }
+                        GestureActionType.OPEN_FOCUS_SCREEN -> activePanel = ActivePanel.FOCUS
+                        GestureActionType.OPEN_SEARCH -> activePanel = ActivePanel.SEARCH
+                        GestureActionType.OPEN_VOICE_ASSISTANT -> activePanel = ActivePanel.VOICE
+                        GestureActionType.EXPAND_NOTIFICATIONS -> AppCatalog.expandNotificationShade(this@MainActivity)
+                        GestureActionType.OPEN_SETTINGS -> {
+                            settingsSection = SettingsSection.THEME
+                            activePanel = ActivePanel.SETTINGS
+                        }
+                        GestureActionType.LAUNCH_APP -> viewModel.launchAppSafely(binding.targetPackage)
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    DesktopWallpaperLayer(config = config.wallpaper, scrollFraction = scrollFraction)
+
+                    if (!config.theme.hideStatusBarOnDesktop) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsTopHeight(WindowInsets.statusBars)
+                                .background(tokens.statusBarTint)
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (!config.theme.hideStatusBarOnDesktop) Modifier.statusBarsPadding() else Modifier)
+                            .navigationBarsPadding()
+                    ) {
+                        if (!isDefaultHome) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .clip(RoundedCornerShape(tokens.cornerRadius))
+                                    .background(tokens.surface)
+                                    .border(1.dp, tokens.border, RoundedCornerShape(tokens.cornerRadius))
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_set_default_banner),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.textPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.padding(4.dp))
+                                Button(onClick = { AppCatalog.openHomeSettings(this@MainActivity) }) {
+                                    Text(stringResource(R.string.home_set_default_cta))
+                                }
+                            }
+                        }
+
+                        if (config.spiritual.showTopAdhkarBanner) {
+                            DesktopAdhkarTopBanner(
+                                currentDhikr = currentDhikr,
+                                spiritual = config.spiritual,
+                                nowTime = nowTime,
+                                onCycleDhikr = viewModel::cycleDhikr,
+                                onOpenSheet = { activePanel = ActivePanel.SPIRITUAL }
+                            )
+                        }
+
+                        DesktopWorkspace(
+                            config = config,
+                            pagerState = pagerState,
+                            installedApps = installedApps,
+                            badgeCounts = badgeCounts,
+                            nowTime = nowTime,
+                            currentDhikr = currentDhikr,
+                            iconCacheVersion = iconCacheVersion,
+                            appWidgetHost = appWidgetHost,
+                            iconLoader = resolveIcon,
+                            onLaunchApp = viewModel::launchAppSafely,
+                            onMoveItem = viewModel::moveDesktopItem,
+                            onResizeItem = viewModel::resizeDesktopItem,
+                            onRemoveItem = viewModel::removeDesktopItem,
+                            onAddAppShortcut = viewModel::addAppToDesktop,
+                            onAddBuiltinWidget = viewModel::addBuiltinWidget,
+                            onPickSystemWidget = { page ->
+                                pendingWidgetPage = page
+                                pendingWidgetId = appWidgetHost.allocateAppWidgetId()
+                                widgetPickLauncher.launch(
+                                    Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+                                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+                                    }
+                                )
+                            },
+                            onAddDesktopPage = viewModel::addDesktopPage,
+                            onToggleDockPin = viewModel::toggleDockPin,
+                            onOpenAppInfo = { AppCatalog.openAppInfo(this@MainActivity, it) },
+                            onOpenIconOverride = {
+                                settingsSection = SettingsSection.ICON_PACKS
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onSendToPhone = viewModel::sendToPhone,
+                            onCycleDhikr = viewModel::cycleDhikr,
+                            onOpenSpiritualSheet = { activePanel = ActivePanel.SPIRITUAL },
+                            onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
+                            onOpenSettings = {
+                                settingsSection = SettingsSection.THEME
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onGestureSwipeUp = { dispatchGesture(config.gestures.swipeUp) },
+                            onGestureSwipeDown = { dispatchGesture(config.gestures.swipeDown) },
+                            onGestureTwoFinger = { dispatchGesture(config.gestures.twoFingerSwipe) },
+                            onGestureDoubleTap = { dispatchGesture(config.gestures.doubleTap) },
+                            onGestureLongPress = { dispatchGesture(config.gestures.longPress) },
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        DesktopTaskbar(
+                            config = config,
+                            installedApps = installedApps,
+                            runningApps = recents.recentTasks,
+                            badgeCounts = badgeCounts,
+                            nowTime = nowTime,
+                            iconCacheVersion = iconCacheVersion,
+                            iconLoader = resolveIcon,
+                            onOpenSearch = { activePanel = ActivePanel.SEARCH },
+                            onOpenDrawer = { activePanel = ActivePanel.DRAWER },
+                            onOpenRecents = {
+                                viewModel.refreshAppsAndStatus()
+                                activePanel = ActivePanel.RECENTS
+                            },
+                            onOpenVoice = { activePanel = ActivePanel.VOICE },
+                            onOpenSettings = {
+                                settingsSection = SettingsSection.THEME
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
+                            onLaunchApp = viewModel::launchAppSafely,
+                            onToggleDockPin = viewModel::toggleDockPin
+                        )
+                    }
+
+                    when (activePanel) {
+                        ActivePanel.DRAWER -> AppDrawerScreen(
+                            config = config,
+                            installedApps = installedApps,
+                            badgeCounts = badgeCounts,
+                            iconCacheVersion = iconCacheVersion,
+                            iconLoader = resolveIcon,
+                            onLaunchApp = viewModel::launchAppSafely,
+                            onAddToDesktop = { app -> viewModel.addAppToDesktop(pagerState.currentPage, app) },
+                            onToggleDockPin = viewModel::toggleDockPin,
+                            onToggleHideApp = viewModel::toggleHiddenApp,
+                            onCreateFolder = viewModel::createFolder,
+                            onDeleteFolder = viewModel::deleteFolder,
+                            onToggleAppInFolder = viewModel::toggleAppInFolder,
+                            onOpenIconOverride = {
+                                settingsSection = SettingsSection.ICON_PACKS
+                                activePanel = ActivePanel.SETTINGS
+                            },
+                            onOpenAppInfo = { AppCatalog.openAppInfo(this@MainActivity, it) },
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.RECENTS -> {
+                            val fallback = remember(installedApps, config.dockPackages) {
+                                val pinned = config.dockPackages.mapNotNull { pkg -> installedApps.firstOrNull { it.packageName == pkg } }
+                                (pinned + installedApps).distinctBy { it.packageName }
+                            }
+                            RecentsCarouselOverlay(
+                                snapshot = recents,
+                                fallbackApps = fallback,
+                                badgeCounts = badgeCounts,
+                                iconCacheVersion = iconCacheVersion,
+                                iconLoader = resolveIcon,
+                                onLaunchApp = viewModel::launchAppSafely,
+                                onOpenAppInfo = { AppCatalog.openAppInfo(this@MainActivity, it) },
+                                onGrantUsageAccess = { AppCatalog.openUsageAccessSettings(this@MainActivity) },
+                                onDismiss = { activePanel = ActivePanel.NONE }
+                            )
+                        }
+
+                        ActivePanel.SEARCH -> GlobalSearchOverlay(
+                            installedApps = installedApps,
+                            contactsPermissionGranted = contactsGranted,
+                            iconCacheVersion = iconCacheVersion,
+                            iconLoader = resolveIcon,
+                            onRequestContactsPermission = { contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS) },
+                            onLaunchApp = viewModel::launchAppSafely,
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.FOCUS -> FocusScreenOverlay(
+                            nowTime = nowTime,
+                            spiritual = config.spiritual,
+                            currentDhikr = currentDhikr,
+                            notifications = notifications,
+                            notificationAccessGranted = SakinaNotificationListener.isEnabled(this@MainActivity),
+                            onCycleDhikr = viewModel::cycleDhikr,
+                            onOpenNotificationSettings = { AppCatalog.openNotificationListenerSettings(this@MainActivity) },
+                            onReturnToDesktop = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.SPIRITUAL -> AdhkarAndPrayerOverlay(
+                            spiritual = config.spiritual,
+                            nowTime = nowTime,
+                            onUpdateSpiritual = viewModel::updateSpiritual,
+                            onCopyText = viewModel::copyTextWithToast,
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.SETTINGS -> SettingsScreen(
+                            config = config,
+                            installedApps = installedApps,
+                            notificationAccessGranted = SakinaNotificationListener.isEnabled(this@MainActivity),
+                            initialSection = settingsSection,
+                            onApplyTheme = {
+                                viewModel.updateTheme(it)
+                                viewModel.showToast(getString(R.string.theme_applied_toast))
+                            },
+                            onExportThemeJson = { exportThemeLauncher.launch("sakina_theme.json") },
+                            onImportThemeJson = { importThemeLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            onUpdateGrid = viewModel::updateGrid,
+                            onUpdateWallpaper = viewModel::updateWallpaper,
+                            onPickWallpaperImage = { wallpaperPickerLauncher.launch("image/*") },
+                            onSetBadgesEnabled = viewModel::setBadgesEnabled,
+                            onToggleHiddenApp = viewModel::toggleHiddenApp,
+                            onOpenNotificationSettings = { AppCatalog.openNotificationListenerSettings(this@MainActivity) },
+                            onOpenDefaultLauncherSettings = { AppCatalog.openHomeSettings(this@MainActivity) },
+                            onSaveLocalBackup = viewModel::saveLocalBackup,
+                            onRestoreLocalBackup = viewModel::restoreLocalBackup,
+                            onExportSafBackup = { exportBackupLauncher.launch("sakina_backup_v3.json") },
+                            onImportSafBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            spiritualSettingsContent = {
+                                SpiritualSettingsPane(
+                                    spiritual = config.spiritual,
+                                    onUpdateSpiritual = viewModel::updateSpiritual,
+                                    onOpenSpiritualSheet = { activePanel = ActivePanel.SPIRITUAL }
+                                )
+                            },
+                            iconPacksContent = {
+                                IconPacksSettingsPane(
+                                    config = config,
+                                    installedApps = installedApps,
+                                    onSelectIconPack = viewModel::setIconPack,
+                                    onSetPerAppOverride = viewModel::setPerAppIconOverride
+                                )
+                            },
+                            gesturesContent = {
+                                GesturesSettingsPane(
+                                    gestures = config.gestures,
+                                    installedApps = installedApps,
+                                    onUpdateGestures = viewModel::updateGestures
+                                )
+                            },
+                            voiceSettingsContent = {
+                                VoiceSettingsPane(
+                                    voice = config.voice,
+                                    longPressOpensVoice = config.gestures.longPress.action == GestureActionType.OPEN_VOICE_ASSISTANT,
+                                    onToggleLongPressVoice = { enabled ->
+                                        viewModel.updateGestures { g ->
+                                            g.copy(
+                                                longPress = if (enabled) {
+                                                    GestureBinding(GestureActionType.OPEN_VOICE_ASSISTANT)
+                                                } else {
+                                                    GestureBinding(GestureActionType.NONE)
+                                                }
+                                            )
+                                        }
+                                    },
+                                    onUpdateVoice = viewModel::updateVoice
+                                )
+                            },
+                            phoneLinkSettingsContent = {
+                                PhoneLinkSettingsPane(
+                                    phoneConfig = config.phoneLink,
+                                    connectionState = phoneLinkState,
+                                    lastError = phoneLinkError,
+                                    mirroredNotifications = mirroredPhoneNotifications,
+                                    lastReceivedClipboard = lastPhoneClipboard,
+                                    onUpdatePhoneConfig = viewModel::updatePhoneLink,
+                                    onConnect = viewModel::connectPhoneLink,
+                                    onDisconnect = viewModel::disconnectPhoneLink,
+                                    onSendToPhone = viewModel::sendToPhone,
+                                    onSyncClipboardStub = viewModel::syncClipboardStub
+                                )
+                            },
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.VOICE -> VoiceAssistantOverlay(
+                            voiceConfig = config.voice,
+                            installedApps = installedApps,
+                            onRequestMicPermission = { micPermLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                            onExecuteAction = { action ->
+                                when (action) {
+                                    AssistantAction.None -> Unit
+                                    is AssistantAction.LaunchApp -> {
+                                        activePanel = ActivePanel.NONE
+                                        viewModel.launchAppSafely(action.packageName)
+                                    }
+                                    AssistantAction.OpenFocusScreen -> activePanel = ActivePanel.FOCUS
+                                    AssistantAction.OpenDrawer -> activePanel = ActivePanel.DRAWER
+                                    AssistantAction.OpenSettings -> {
+                                        settingsSection = SettingsSection.THEME
+                                        activePanel = ActivePanel.SETTINGS
+                                    }
+                                    AssistantAction.OpenRecents -> {
+                                        viewModel.refreshAppsAndStatus()
+                                        activePanel = ActivePanel.RECENTS
+                                    }
+                                    AssistantAction.OpenSearch -> activePanel = ActivePanel.SEARCH
+                                    AssistantAction.OpenSpiritual -> activePanel = ActivePanel.SPIRITUAL
+                                }
+                            },
+                            onDismiss = { activePanel = ActivePanel.NONE }
+                        )
+
+                        ActivePanel.NONE -> Unit
+                    }
+
+                    AnimatedVisibility(
+                        visible = toastMessage != null,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 86.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(tokens.surfaceElevated)
+                                .border(1.dp, tokens.accent.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 16.dp, vertical = 9.dp)
+                        ) {
+                            Text(toastMessage.orEmpty(), style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
+                        }
+                    }
+                }
             }
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        runCatching { appWidgetHost.startListening() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { appWidgetHost.stopListening() }
+    }
+
     override fun onResume() {
         super.onResume()
-        viewModel.refreshSystemData()
+        viewModel.refreshAppsAndStatus()
+    }
+
+    companion object {
+        private const val APPWIDGET_HOST_ID = 1024
     }
 }

@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">سكينة</string>
+    <string name="app_display_name">سكينة (Sakina)</string>
+    <string name="notif_listener_label">شارات الإشعارات وشاشة التركيز — سكينة</string>
+
+    <!-- Common -->
+    <string name="action_close">إغلاق</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_apply">تطبيق</string>
+    <string name="action_reset">إعادة ضبط</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_open">فتح</string>
+    <string name="action_enable">تفعيل</string>
+    <string name="action_grant">منح الإذن</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="action_done">تم</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_search">بحث</string>
+    <string name="action_send">إرسال</string>
+    <string name="action_copy">نسخ</string>
+    <string name="status_enabled">مفعّل</string>
+    <string name="status_disabled">معطّل</string>
+    <string name="status_connected">متصل</string>
+    <string name="status_disconnected">غير متصل</string>
+
+    <!-- Home / Desktop -->
+    <string name="home_set_default_banner">لم يتم تعيين سكينة كلانشر افتراضي للتابلت بعد.</string>
+    <string name="home_set_default_cta">تعيين كلانشر افتراضي</string>
+    <string name="home_default_active">سكينة هو اللانشر الافتراضي الحالي</string>
+    <string name="home_page_indicator">صفحة %1$d من %2$d</string>
+    <string name="home_add_page">إضافة صفحة</string>
+    <string name="home_add_widget">إضافة ويدجت</string>
+    <string name="home_add_app_shortcut">إضافة اختصار تطبيق</string>
+    <string name="home_open_focus">شاشة التركيز</string>
+    <string name="home_menu_remove">إزالة من سطح المكتب</string>
+    <string name="home_menu_resize">تغيير الحجم</string>
+    <string name="home_menu_move">نقل وإعادة ترتيب</string>
+    <string name="home_menu_app_info">معلومات التطبيق</string>
+    <string name="home_menu_icon_override">تخصيص الأيقونة</string>
+    <string name="home_menu_pin_dock">تثبيت في شريط المهام</string>
+    <string name="home_menu_unpin_dock">إزالة من شريط المهام</string>
+    <string name="home_menu_hide_app">إخفاء التطبيق</string>
+    <string name="home_menu_send_phone">إرسال للهاتف المربوط</string>
+    <string name="home_resize_title">تغيير حجم العنصر (أعمدة × صفوف)</string>
+    <string name="home_drag_hint">اضغط على أي خانة لنقل «%1$s» إليها، أو إلغاء</string>
+    <string name="home_empty_hint">اضغط مطوّلاً على سطح المكتب لإضافة تطبيقات أو ويدجت أو التخصيص.</string>
+    <string name="home_target_missing">هذا التطبيق أو الاختصار لم يعد مثبتًا على الجهاز.</string>
+
+    <!-- Built-in Desktop Widgets -->
+    <string name="widget_picker_title">إضافة ويدجت لسطح المكتب</string>
+    <string name="widget_clock_title">ساعة وتاريخ سطح المكتب</string>
+    <string name="widget_focus_title">بطاقة شاشة التركيز</string>
+    <string name="widget_weather_title">بطاقة الطقس واليوم</string>
+    <string name="widget_system_title">ويدجت تطبيقات أندرويد</string>
+    <string name="widget_system_pick">اختيار ويدجت من تطبيقات الجهاز</string>
+    <string name="widget_weather_sample">القاهرة • ٢٢° م • صافٍ وهادئ</string>
+
+    <!-- Taskbar / Dock -->
+    <string name="taskbar_search_hint">ابحث في التطبيقات وجهات الاتصال…</string>
+    <string name="taskbar_all_apps">درج التطبيقات</string>
+    <string name="taskbar_recents">النوافذ الأخيرة</string>
+    <string name="taskbar_voice">المساعد الصوتي</string>
+    <string name="taskbar_settings">الإعدادات</string>
+    <string name="taskbar_running_label">قيد التشغيل</string>
+    <string name="taskbar_show_hint">إظهار شريط المهام</string>
+
+    <!-- App Drawer -->
+    <string name="drawer_title">درج التطبيقات</string>
+    <string name="drawer_search_hint">ابحث في التطبيقات المثبتة…</string>
+    <string name="drawer_folders">المجلدات</string>
+    <string name="drawer_new_folder">مجلد جديد</string>
+    <string name="drawer_folder_name_hint">اسم المجلد…</string>
+    <string name="drawer_add_to_folder">إضافة إلى مجلد</string>
+    <string name="drawer_add_to_desktop">إضافة لسطح المكتب</string>
+    <string name="drawer_hidden_apps">التطبيقات المخفية (%1$d)</string>
+    <string name="drawer_unhide">إظهار</string>
+    <string name="drawer_no_results">لا توجد تطبيقات مطابقة.</string>
+    <string name="drawer_swipe_hint">اسحب أفقيًا للتنقل بين الصفحات</string>
+
+    <!-- Global Search -->
+    <string name="search_title">البحث الشامل</string>
+    <string name="search_apps_section">التطبيقات المثبتة</string>
+    <string name="search_contacts_section">جهات الاتصال</string>
+    <string name="search_contacts_prompt">يُطلب إذن جهات الاتصال فقط عند الحاجة للبحث فيها هنا.</string>
+    <string name="search_contacts_grant">تفعيل البحث في جهات الاتصال</string>
+    <string name="search_empty">اكتب للبحث في التطبيقات أو جهات الاتصال…</string>
+
+    <!-- Recents as Windows -->
+    <string name="recents_title">النوافذ الأخيرة</string>
+    <string name="recents_usage_required_title">مطلوب إذن الوصول للاستخدام</string>
+    <string name="recents_usage_required_desc">يقيّد أندرويد الحديث دالة ActivityManager.getRunningTasks(). يستخدم سكينة إحصاءات الاستخدام (UsageStats) لعرض تطبيقاتك الأخيرة كنوافذ. امنح الإذن للعرض الحي أو استخدم التطبيقات المثبتة أدناه.</string>
+    <string name="recents_grant_usage">فتح إعدادات الوصول للاستخدام</string>
+    <string name="recents_fallback_title">وضع البديل السريع (التطبيقات المثبتة)</string>
+    <string name="recents_last_used">آخر استخدام %1$s</string>
+    <string name="recents_empty">لا يوجد نشاط حديث مسجل بعد.</string>
+
+    <!-- Focus Screen -->
+    <string name="focus_screen_title">شاشة التركيز</string>
+    <string name="focus_screen_subtitle">لوحة هدوء داخل اللانشر (وليست شاشة قفل للنظام)</string>
+    <string name="focus_notifications_title">الإشعارات</string>
+    <string name="focus_no_notifications">لا توجد إشعارات حالية.</string>
+    <string name="focus_enable_notifs">فعّل إذن قراءة الإشعارات لعرض الإشعارات والشارات</string>
+    <string name="focus_return_desktop">العودة لسطح المكتب</string>
+
+    <!-- Settings Categories -->
+    <string name="settings_title">إعدادات سكينة</string>
+    <string name="settings_cat_theme">الثيم والتخصيص</string>
+    <string name="settings_cat_grid">الشبكة وشريط المهام والدرج</string>
+    <string name="settings_cat_wallpaper">الخلفية</string>
+    <string name="settings_cat_statusbar">شريط الحالة</string>
+    <string name="settings_cat_iconpacks">حزم الأيقونات والتخصيص</string>
+    <string name="settings_cat_gestures">الإيماءات</string>
+    <string name="settings_cat_hidden">الإخفاء وشارات الإشعارات</string>
+    <string name="settings_cat_voice">المساعد الصوتي</string>
+    <string name="settings_cat_phone">ربط الهاتف (اختياري)</string>
+    <string name="settings_cat_backup">النسخ الاحتياطي والاستعادة</string>
+    <string name="settings_cat_about">حول سكينة</string>
+
+    <!-- Theme Engine Settings -->
+    <string name="theme_live_preview">معاينة حية للثيم</string>
+    <string name="theme_preview_unsaved">معاينة قبل الحفظ — اضغط تطبيق للحفظ الفوري</string>
+    <string name="theme_mode_label">وضع الألوان</string>
+    <string name="theme_mode_system">النظام</string>
+    <string name="theme_mode_dark">داكن</string>
+    <string name="theme_mode_light">فاتح</string>
+    <string name="theme_accent_label">اللون المميز (ألوان جاهزة + كود Hex)</string>
+    <string name="theme_hex_hint">#5EEAD4</string>
+    <string name="theme_hex_invalid">أدخل كود لون صحيح بصيغة #RRGGBB أو #AARRGGBB</string>
+    <string name="theme_dock_bg_label">لون وشفافية شريط المهام (%1$d%%)</string>
+    <string name="theme_drawer_bg_label">لون وشفافية درج التطبيقات (%1$d%%)</string>
+    <string name="theme_corner_radius">استدارة الحواف الموحدة (%1$d dp)</string>
+    <string name="theme_font_label">نوع الخط</string>
+    <string name="theme_font_ibm">IBM Plex Arabic</string>
+    <string name="theme_font_system">خط النظام</string>
+    <string name="theme_font_amiri">أميري (Amiri Serif)</string>
+    <string name="theme_font_mono">أحادي المسافة (Monospace)</string>
+    <string name="theme_glass_blur">تأثير الزجاج والتمويه للوحات</string>
+    <string name="theme_export_json">تصدير الثيم (JSON)</string>
+    <string name="theme_import_json">استيراد ثيم (JSON)</string>
+    <string name="theme_applied_toast">تم تطبيق الثيم فورًا</string>
+    <string name="theme_exported_toast">تم تصدير ملف الثيم</string>
+    <string name="theme_imported_toast">تم استيراد الثيم بنجاح</string>
+    <string name="theme_import_failed">ملف الثيم غير صالح</string>
+
+    <!-- Grid & Dock Settings -->
+    <string name="grid_desktop_cols">أعمدة سطح المكتب (%1$d)</string>
+    <string name="grid_desktop_rows">صفوف سطح المكتب (%1$d)</string>
+    <string name="grid_drawer_cols">أعمدة درج التطبيقات (%1$d)</string>
+    <string name="grid_drawer_rows">صفوف درج التطبيقات (%1$d)</string>
+    <string name="grid_icon_size">حجم الأيقونات (%1$d dp)</string>
+    <string name="grid_label_size">حجم أسماء التطبيقات (%1$d sp)</string>
+    <string name="grid_show_labels">إظهار أسماء التطبيقات</string>
+    <string name="grid_dock_count">عدد التطبيقات المثبتة بالشريط (%1$d)</string>
+    <string name="grid_dock_autohide">إخفاء تلقائي لشريط المهام</string>
+
+    <!-- Wallpaper Settings -->
+    <string name="wallpaper_pick_image">اختيار خلفية من المعرض</string>
+    <string name="wallpaper_use_system">استخدام خلفية النظام</string>
+    <string name="wallpaper_crop_mode">وضع القص والملاءمة</string>
+    <string name="wallpaper_crop_fill">ملء الشاشة (Crop)</string>
+    <string name="wallpaper_crop_fit">احتواء كامل (Fit)</string>
+    <string name="wallpaper_scroll_mode">تحريك الخلفية مع الصفحات</string>
+    <string name="wallpaper_blur_slider">تمويه الخلفية (%1$d dp)</string>
+    <string name="wallpaper_dim_slider">تعتيم الخلفية (%1$d%%)</string>
+    <string name="wallpaper_updated_toast">تم تحديث الخلفية</string>
+
+    <!-- Status Bar Settings -->
+    <string name="statusbar_contrast_label">تباين أيقونات شريط الحالة</string>
+    <string name="statusbar_contrast_auto">تلقائي</string>
+    <string name="statusbar_contrast_light">أيقونات فاتحة</string>
+    <string name="statusbar_contrast_dark">أيقونات داكنة</string>
+    <string name="statusbar_tint_label">لون التظليل خلف شريط الحالة (Hex)</string>
+    <string name="statusbar_hide_desktop">إخفاء شريط الحالة على سطح المكتب فقط</string>
+    <string name="statusbar_limit_note">لا يسمح نظام أندرويد باستبدال شريط الحالة؛ يتحكم سكينة فقط بلونه وتباين أيقوناته وإخفائه على سطح المكتب.</string>
+
+    <!-- Icon Packs -->
+    <string name="iconpack_default">أيقونات النظام الافتراضية</string>
+    <string name="iconpack_installed_title">حزم الأيقونات المثبتة (ADW / Nova)</string>
+    <string name="iconpack_none_found">لا توجد حزم أيقونات ADW/Nova مثبتة على التابلت حاليًا.</string>
+    <string name="iconpack_per_app_title">تخصيص أيقونة لتطبيقات محددة (%1$d)</string>
+    <string name="iconpack_override_clear">إلغاء التخصيص</string>
+    <string name="iconpack_missing_fallback">تمت إزالة حزمة الأيقونات المختارة — تم الرجوع لأيقونات النظام بأمان.</string>
+
+    <!-- Gestures -->
+    <string name="gesture_swipe_up">السحب للأعلى على سطح المكتب</string>
+    <string name="gesture_swipe_down">السحب للأسفل على سطح المكتب</string>
+    <string name="gesture_two_finger">السحب بإصبعين</string>
+    <string name="gesture_double_tap">النقر المزدوج على سطح المكتب</string>
+    <string name="gesture_long_press">الضغط المطوّل على سطح المكتب</string>
+    <string name="gesture_action_none">بدون إجراء</string>
+    <string name="gesture_action_drawer">فتح درج التطبيقات</string>
+    <string name="gesture_action_recents">فتح النوافذ الأخيرة</string>
+    <string name="gesture_action_focus">فتح شاشة التركيز</string>
+    <string name="gesture_action_search">فتح البحث الشامل</string>
+    <string name="gesture_action_voice">فتح المساعد الصوتي</string>
+    <string name="gesture_action_notifs">سحب لوحة إشعارات النظام</string>
+    <string name="gesture_action_settings">فتح الإعدادات</string>
+    <string name="gesture_action_launch_app">تشغيل تطبيق: %1$s</string>
+    <string name="gesture_pick_app">تعيين تطبيق…</string>
+
+    <!-- Badges & Hidden -->
+    <string name="badges_enable">إظهار شارات الإشعارات غير المقروءة</string>
+    <string name="badges_permission_title">إذن الإشعارات للشارات</string>
+    <string name="badges_open_settings">فتح إعدادات الوصول للإشعارات</string>
+
+    <!-- Voice Assistant -->
+    <string name="voice_title">مساعد سكينة الصوتي</string>
+    <string name="voice_show_mic">إظهار زر الميكروفون العائم على شريط المهام</string>
+    <string name="voice_long_press_toggle">الضغط المطوّل على سطح المكتب يفتح المساعد الصوتي</string>
+    <string name="voice_long_press_hint">تلميح: يمكنك أيضًا تخصيص جميع إيماءات سطح المكتب من قسم الإيماءات.</string>
+    <string name="voice_language_label">لغة التعرف على الصوت والرد</string>
+    <string name="voice_lang_ar_eg">العربية (مصر — ar-EG)</string>
+    <string name="voice_lang_ar_sa">العربية (ar-SA)</string>
+    <string name="voice_lang_en_us">English (en-US)</string>
+    <string name="voice_backend_label">محرك المساعد (Backend)</string>
+    <string name="voice_backend_local">محرك محلي مدمج (أوامر أوفلاين)</string>
+    <string name="voice_backend_http">واجهة HTTP خارجية (API مخصص)</string>
+    <string name="voice_http_url">رابط API</string>
+    <string name="voice_http_key">مفتاح API (اختياري)</string>
+    <string name="voice_tap_to_speak">اضغط على الميكروفون للتحدث</string>
+    <string name="voice_listening">جارٍ الاستماع…</string>
+    <string name="voice_thinking">جارٍ المعالجة…</string>
+    <string name="voice_text_fallback_hint">أو اكتب أمرك أو سؤالك هنا…</string>
+    <string name="voice_mic_permission">مطلوب إذن الميكروفون للتعرف على الصوت.</string>
+    <string name="voice_stt_unavailable">لا توجد خدمة تعرّف على الصوت مثبتة على التابلت؛ يمكنك كتابة الأوامر بالأسفل.</string>
+    <string name="voice_wakeword_note">الاستماع الدائم لكلمة التنبيه (Always-on wake-word) خارج نطاق هذا الإصدار حفاظًا على بطارية التابلت وتجنبًا لتعارض الميكروفون بالخلفية بدون دعم DSP من النظام.</string>
+
+    <!-- Phone Connection -->
+    <string name="phone_enable_toggle">تفعيل ربط الهاتف المرافق</string>
+    <string name="phone_disabled_note">ربط الهاتف اختياري ومتوقف حاليًا. فعّله لعكس إشعارات هاتفك عبر تطبيق مرافق سكينة (Sakina Companion) على نفس شبكة الواي فاي.</string>
+    <string name="phone_companion_hint">ثبّت تطبيق مرافق سكينة على هاتفك، امنحه إذن الإشعارات، شغّل الخادم، ثم أدخل عنوان ws:// ورمز الربط بالأسفل.</string>
+    <string name="phone_status_disconnected">الحالة: غير متصل</string>
+    <string name="phone_status_connecting">الحالة: جارٍ الاتصال…</string>
+    <string name="phone_status_connected">الحالة: متصل بالهاتف</string>
+    <string name="phone_status_error">خطأ في الاتصال: %1$s</string>
+    <string name="phone_ws_url">رابط WebSocket للهاتف المرافق</string>
+    <string name="phone_ws_hint">ws://192.168.1.10:8766</string>
+    <string name="phone_ws_token">رمز الربط</string>
+    <string name="phone_connect_btn">اتصال بالهاتف</string>
+    <string name="phone_disconnect_btn">فصل الاتصال</string>
+    <string name="phone_mirrored_title">إشعارات الهاتف المعكوسة (%1$d)</string>
+    <string name="phone_empty_mirrored">لا توجد إشعارات معكوسة من الهاتف بعد.</string>
+    <string name="phone_send_text_hint">شارك نصًا أو رابطًا للهاتف…</string>
+    <string name="phone_send_action">إرسال للهاتف</string>
+    <string name="phone_clipboard_stub">مزامنة الحافظة (تجريبي)</string>
+    <string name="phone_clipboard_stub_msg">تم تفعيل مزامنة الحافظة — يرسل النص الحالي عبر WebSocket عند الاتصال.</string>
+    <string name="phone_clipboard_empty_toast">حافظة التابلت فارغة حاليًا</string>
+    <string name="phone_sent_toast">تم الإرسال إلى الهاتف</string>
+    <string name="phone_not_connected_toast">غير متصل بالهاتف — تحقّق من الإعدادات &gt; ربط الهاتف</string>
+    <string name="phone_last_clipboard">آخر نص حافظة من الهاتف: %1$s</string>
+
+    <!-- Backup & Restore -->
+    <string name="backup_local_save">حفظ نسخة احتياطية محلية (JSON)</string>
+    <string name="backup_local_restore">استعادة آخر نسخة محلية</string>
+    <string name="backup_saf_export">تصدير نسخة كاملة (SAF)</string>
+    <string name="backup_saf_import">استيراد نسخة كاملة (SAF)</string>
+    <string name="backup_saved_toast">تم حفظ النسخة الاحتياطية بنجاح</string>
+    <string name="backup_restored_toast">تمت استعادة الإعدادات بدون إعادة تشغيل</string>
+    <string name="backup_failed_toast">تعذر حفظ أو استعادة النسخة الاحتياطية</string>
+
+    <!-- About -->
+    <string name="about_version_line">الإصدار %1$s (بناء %2$d)</string>
+    <string name="about_package_line">معرّف التطبيق: %1$s</string>
+    <string name="about_desc">يحوّل سكينة (Sakina) تابلت أندرويد إلى سطح مكتب هادئ وعصري مع تخصيص كامل.</string>
+    <string name="about_limits_title">حدود نظام أندرويد</string>
+    <string name="about_limits_body">• لا يمكن لتطبيق خارجي استبدال لوحة إشعارات النظام.\n• لا يمكن استبدال شاشة القفل؛ يوفّر سكينة شاشة تركيز (Focus Screen) داخل اللانشر بدلاً منها.\n• لا يمكن استبدال شريط الحالة؛ يتحكم سكينة بلونه وتباين أيقوناته وإخفائه على سطح المكتب فقط.\n• الاستماع المستمر لكلمة التنبيه خارج نطاق هذا الإصدار حفاظًا على البطارية والخصوصية.</string>
+
+    <!-- Adhkar, Quran Verses & Prayer Times -->
+    <string name="settings_cat_spiritual">الأذكار ومواقيت الصلاة</string>
+    <string name="widget_adhkar_title">أذكار وآيات السكينة</string>
+    <string name="widget_prayer_title">مواقيت الصلاة والهجري</string>
+    <string name="spiritual_sheet_title">أذكار وآيات السكينة ومواقيت الصلاة</string>
+    <string name="spiritual_tab_adhkar">الأذكار والآيات</string>
+    <string name="spiritual_tab_prayers">مواقيت الصلاة</string>
+    <string name="spiritual_tab_tasbih">عدّاد التسبيح</string>
+    <string name="spiritual_cat_all">الكل</string>
+    <string name="spiritual_cat_verses">آيات السكينة</string>
+    <string name="spiritual_cat_productivity">أدعية العلم والتركيز</string>
+    <string name="spiritual_cat_morning">أذكار الصباح</string>
+    <string name="spiritual_cat_evening">أذكار المساء</string>
+    <string name="spiritual_next_dhikr">الذكر / الآية التالية</string>
+    <string name="spiritual_repeat_badge">تكرار ×%1$d</string>
+    <string name="spiritual_next_prayer">القادم: %1$s خلال %2$s</string>
+    <string name="spiritual_city_label">المدينة لمواقيت الصلاة (أوفلاين)</string>
+    <string name="spiritual_show_banner">إظهار شريط الأذكار والآيات العلوي على سطح المكتب</string>
+    <string name="spiritual_show_focus">إظهار الآية والصلاة القادمة في شاشة التركيز</string>
+    <string name="spiritual_open_sheet">فتح الأذكار والتسبيح ومواقيت الصلاة</string>
+    <string name="spiritual_tasbih_tap">اضغط للتسبيح</string>
+    <string name="spiritual_tasbih_reset">تصفير العدّاد</string>
+    <string name="spiritual_copied_toast">تم النسخ إلى الحافظة</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مرافق سكينة</string>
+    <string name="subtitle">جسر إشعارات اختياري بين الهاتف ولانشر سكينة على التابلت</string>
+    <string name="version_label">الإصدار %1$s</string>
+    <string name="notif_listener_label">تحويل إشعارات الهاتف لسكينة</string>
+    <string name="notif_channel_name">جسر مرافق سكينة</string>
+    <string name="notif_channel_desc">يبقي خادم WebSocket المحلي نشطًا على الواي فاي للتابلت</string>
+    <string name="notif_running_title">مرافق سكينة قيد التشغيل</string>
+    <string name="notif_running_text">يعكس إشعارات الهاتف عبر المنفذ %1$d</string>
+
+    <string name="perm_granted">إذن قراءة الإشعارات: مُفعّل</string>
+    <string name="perm_missing">إذن قراءة الإشعارات: مطلوب لعكس الإشعارات إلى التابلت</string>
+    <string name="perm_open_settings">فتح إعدادات الإشعارات</string>
+
+    <string name="ws_address_label">عنوان الاتصال للتابلت (نفس شبكة الواي فاي)</string>
+    <string name="copy_url">نسخ الرابط</string>
+    <string name="copied_toast">تم النسخ إلى الحافظة</string>
+    <string name="token_label">رمز الربط</string>
+    <string name="start_bridge">تشغيل جسر الهاتف</string>
+    <string name="stop_bridge">إيقاف جسر الهاتف</string>
+    <string name="status_running">الخادم يعمل • الأجهزة المتصلة: %1$d</string>
+    <string name="status_stopped">الخادم متوقف</string>
+
+    <string name="send_clipboard_btn">إرسال حافظة الهاتف للتابلت</string>
+    <string name="clipboard_pushed_toast">تم إرسال حافظة الهاتف إلى التابلت</string>
+    <string name="clipboard_empty_toast">حافظة الهاتف فارغة حاليًا</string>
+    <string name="received_shares_title">المستلم من التابلت (%1$d)</string>
+    <string name="received_shares_empty">لم يتم استلام أي روابط أو نصوص من التابلت بعد.</string>
+    <string name="action_copy">نسخ</string>
+    <string name="action_open">فتح</string>
+</resources>

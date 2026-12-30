@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SakeenaLauncher"
-include(":app")
+rootProject.name = "SakinaLauncher"
+include(":core-ui", ":app", ":companion")

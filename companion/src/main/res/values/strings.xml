@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sakina Companion</string>
+    <string name="subtitle">Optional phone notification bridge for Sakina tablet launcher</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="notif_listener_label">Sakina Phone Notification Forwarder</string>
+    <string name="notif_channel_name">Sakina Companion Bridge</string>
+    <string name="notif_channel_desc">Keeps local Wi-Fi WebSocket bridge active for your Sakina tablet</string>
+    <string name="notif_running_title">Sakina Companion is running</string>
+    <string name="notif_running_text">Forwarding phone notifications on port %1$d</string>
+
+    <string name="perm_granted">Notification Access: Granted</string>
+    <string name="perm_missing">Notification Access: Required to forward phone notifications</string>
+    <string name="perm_open_settings">Grant Notification Access</string>
+
+    <string name="ws_address_label">Tablet Connection URL (Same Wi-Fi)</string>
+    <string name="copy_url">Copy URL</string>
+    <string name="copied_toast">Copied to clipboard</string>
+    <string name="token_label">Pairing Token</string>
+    <string name="start_bridge">Start Phone Bridge</string>
+    <string name="stop_bridge">Stop Phone Bridge</string>
+    <string name="status_running">Bridge Running • Connected Tablets: %1$d</string>
+    <string name="status_stopped">Bridge Stopped</string>
+
+    <string name="send_clipboard_btn">Push Phone Clipboard to Tablet</string>
+    <string name="clipboard_pushed_toast">Phone clipboard sent to tablet</string>
+    <string name="clipboard_empty_toast">Phone clipboard is empty</string>
+    <string name="received_shares_title">Received from Tablet (%1$d)</string>
+    <string name="received_shares_empty">No items received from your tablet yet.</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_open">Open</string>
+</resources>
