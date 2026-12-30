@@ -17,6 +17,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 sealed class AssistantAction {
@@ -65,7 +66,7 @@ class LocalStubAssistantBackend : AssistantBackend {
 
         // Time query
         if (lower.contains("الساعة") || lower.contains("الوقت") || lower.contains("time")) {
-            val timeStr = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+            val timeStr = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
             return AssistantReply(
                 text = if (isArabic) "الساعة الآن $timeStr" else "The current time is $timeStr."
             )

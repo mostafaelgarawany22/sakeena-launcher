@@ -362,7 +362,7 @@
     <string name="mini_system_title">System Monitor</string>
     <string name="mini_system_ram">RAM %1$d%%</string>
     <string name="mini_system_storage">%1$s GB Free</string>
-    <string name="widget_desc_clock">7 Nova &amp; Win 11 styles with custom fonts</string>
+    <string name="widget_desc_clock">12 Nova &amp; Win 11 styles with custom fonts</string>
     <string name="widget_desc_music">Control Spotify, YouTube &amp; any playing audio</string>
     <string name="widget_desc_adhkar">Quranic verses &amp; calm Adhkar rotation</string>
     <string name="widget_desc_prayer">Offline prayer times &amp; Hijri calendar</string>
@@ -409,4 +409,9 @@
     <string name="theme_mood_violet">Midnight Violet</string>
     <string name="home_change_wallpaper">Change Wallpaper</string>
     <string name="home_customize_colors">Customize Colors &amp; Theme</string>
+
+    <!-- Side Nova & Sakina Slide-Out Board (v4.1.0) -->
+    <string name="side_board_title">Nova &amp; Sakina Board</string>
+    <string name="side_board_subtitle">Adhkar, Prayers, Timer, Tasks &amp; System Tools</string>
+    <string name="side_board_handle_cd">Open Nova &amp; Sakina Side Board</string>
 </resources>

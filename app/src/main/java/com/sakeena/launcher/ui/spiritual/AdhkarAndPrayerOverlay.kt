@@ -247,7 +247,7 @@ fun BuiltInPrayerWidget(
     val schedule = remember(city.id, today) { PrayerTimesCalculator.calculate(city, today) }
     val (nextPrayer, remaining) = remember(schedule, nowTime.minute, nowTime.hour) { schedule.nextPrayer(nowTime) }
     val hijri = remember(today, arabic) { PrayerTimesCalculator.formatHijriDate(today, arabic) }
-    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.US) }
     val nextName = if (arabic) nextPrayer.nameAr else nextPrayer.nameEn
     val cityName = if (arabic) city.nameAr else city.nameEn
 
@@ -322,7 +322,7 @@ fun AdhkarAndPrayerOverlay(
     val haptic = LocalHapticFeedback.current
     val arabic = isArabicLocale()
     val today = LocalDate.now()
-    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.US) }
 
     var activeTab by remember { mutableStateOf(SpiritualTab.ADHKAR) }
     var selectedCategory by remember { mutableStateOf<DhikrCategory?>(null) }

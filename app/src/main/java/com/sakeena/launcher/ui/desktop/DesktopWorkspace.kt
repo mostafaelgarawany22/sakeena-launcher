@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import com.sakeena.core.ui.LocalSakinaTokens
 import com.sakeena.launcher.R
 import com.sakeena.launcher.data.DesktopItem
@@ -176,6 +178,7 @@ fun DesktopWorkspace(
                     var handled = false
                     while (true) {
                         val event = awaitPointerEvent()
+                        if (event.changes.any { it.isConsumed }) handled = true
                         val pressed = event.changes.filter { it.pressed }
                         if (pressed.size > maxPointers) maxPointers = pressed.size
                         if (pressed.isNotEmpty()) {
@@ -247,7 +250,10 @@ fun DesktopWorkspace(
                     config.desktopItems.filter { it.page == pageIndex }
                 }
 
+                // Physical left-to-right canvas coordinates so dragging right ALWAYS moves physically
+                // right and dragging left ALWAYS moves physically left even in Arabic RTL locales.
                 BoxWithConstraints(
+                    contentAlignment = AbsoluteAlignment.TopLeft,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -263,7 +269,7 @@ fun DesktopWorkspace(
                             for (c in 0 until cols) {
                                 Box(
                                     modifier = Modifier
-                                        .offset(x = cellW * c, y = cellH * r)
+                                        .absoluteOffset(x = cellW * c, y = cellH * r)
                                         .size(width = cellW, height = cellH)
                                         .padding(4.dp)
                                         .clip(RoundedCornerShape(tokens.cornerRadius))
@@ -293,11 +299,23 @@ fun DesktopWorkspace(
 
                         Box(
                             modifier = Modifier
-                                .offset(x = cellW * clampedCol, y = cellH * clampedRow)
-                                .offset { IntOffset(dragOffsetX.roundToInt(), dragOffsetY.roundToInt()) }
+                                .zIndex(if (isDragging) 10f else 0f)
+                                .absoluteOffset(x = cellW * clampedCol, y = cellH * clampedRow)
+                                .absoluteOffset { IntOffset(dragOffsetX.roundToInt(), dragOffsetY.roundToInt()) }
                                 .size(width = cellW * clampedSpanX, height = cellH * clampedSpanY)
                                 .padding(4.dp)
-                                .pointerInput(item.id, cols, rows, cellWPx, cellHPx) {
+                                .pointerInput(
+                                    item.id,
+                                    pageIndex,
+                                    clampedCol,
+                                    clampedRow,
+                                    clampedSpanX,
+                                    clampedSpanY,
+                                    cols,
+                                    rows,
+                                    cellWPx,
+                                    cellHPx
+                                ) {
                                     detectDragGestures(
                                         onDragStart = { isDragging = true },
                                         onDragCancel = {
@@ -533,31 +551,33 @@ fun DesktopWorkspace(
                 }
             }
 
-            // Desktop Page Indicator Dots + Quick Add Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(config.desktopPages) { idx ->
-                    val active = pagerState.currentPage == idx
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .height(7.dp)
-                            .width(if (active) 22.dp else 7.dp)
-                            .clip(CircleShape)
-                            .background(if (active) tokens.accent else tokens.textMuted.copy(alpha = 0.45f))
+            // Desktop Page Indicator Dots (only shown when user adds extra pages)
+            if (config.desktopPages > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(config.desktopPages) { idx ->
+                        val active = pagerState.currentPage == idx
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .height(7.dp)
+                                .width(if (active) 22.dp else 7.dp)
+                                .clip(CircleShape)
+                                .background(if (active) tokens.accent else tokens.textMuted.copy(alpha = 0.45f))
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.home_page_indicator, pagerState.currentPage + 1, config.desktopPages),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.textMuted
                     )
                 }
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.home_page_indicator, pagerState.currentPage + 1, config.desktopPages),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = tokens.textMuted
-                )
             }
         }
 

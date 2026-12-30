@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -176,17 +177,46 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _nowPlaying.value = MediaAndSystemHelper.queryNowPlaying(ctx)
             _telemetry.value = MediaAndSystemHelper.queryTelemetry(ctx)
 
-            val cfg = config.value
+            val cfg = store.configFlow.first()
             if ((!cfg.desktopSeeded || cfg.configVersion < 4) && apps.isNotEmpty()) {
-                val seededItems = buildWin11NovaDesktopItems(ctx, apps, cols = cfg.grid.desktopCols.coerceAtLeast(6), rows = cfg.grid.desktopRows.coerceAtLeast(5))
+                val seededItems = buildWin11NovaDesktopItems(
+                    ctx,
+                    apps,
+                    cols = cfg.grid.desktopCols.coerceAtLeast(6),
+                    rows = cfg.grid.desktopRows.coerceAtLeast(5)
+                )
                 val initialDock = apps.take(cfg.grid.dockMaxIcons).map { it.packageName }
                 store.update {
                     it.copy(
-                        configVersion = 4,
+                        configVersion = 5,
                         desktopSeeded = true,
-                        desktopPages = it.desktopPages.coerceAtLeast(2),
+                        desktopPages = 1,
                         desktopItems = seededItems,
-                        dockPackages = it.dockPackages.ifEmpty { initialDock }
+                        dockPackages = it.dockPackages.ifEmpty { initialDock },
+                        gestures = it.gestures.copy(
+                            swipeUp = GestureBinding(com.sakeena.launcher.data.GestureActionType.NONE)
+                        )
+                    )
+                }
+            } else if (cfg.configVersion < 5) {
+                // Smooth v4.0.0 -> v4.1.0 upgrade:
+                // 1) Disable swipe-up drawer gesture if it was still set to the old default
+                // 2) Move legacy Page 2 auto-seeded widgets into the new Side Nova Board
+                val legacyPage2Ids = setOf("w_adhkar", "w_prayer", "w_pomodoro", "w_system", "w_calc", "w_tasks")
+                store.update { cur ->
+                    val cleanedItems = cur.desktopItems.filterNot { it.page == 1 && it.id in legacyPage2Ids }
+                    val highestPage = cleanedItems.maxOfOrNull { it.page } ?: 0
+                    val nextPages = (highestPage + 1).coerceAtLeast(1)
+                    val nextGestures = if (cur.gestures.swipeUp.action == com.sakeena.launcher.data.GestureActionType.OPEN_DRAWER) {
+                        cur.gestures.copy(swipeUp = GestureBinding(com.sakeena.launcher.data.GestureActionType.NONE))
+                    } else {
+                        cur.gestures
+                    }
+                    cur.copy(
+                        configVersion = 5,
+                        desktopPages = nextPages,
+                        desktopItems = cleanedItems,
+                        gestures = nextGestures
                     )
                 }
             }
@@ -202,9 +232,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val items = buildWin11NovaDesktopItems(ctx, apps, cols, rows)
             store.update {
                 it.copy(
-                    configVersion = 4,
+                    configVersion = 5,
                     desktopSeeded = true,
-                    desktopPages = it.desktopPages.coerceAtLeast(2),
+                    desktopPages = 1,
                     desktopItems = items
                 )
             }
@@ -219,7 +249,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         rows: Int
     ): List<DesktopItem> {
         val list = mutableListOf<DesktopItem>()
-        // Page 0: Authentic Windows 11 + Nova clean desktop
+        // Single clean Windows 11 + Nova desktop page (productivity & Sakina tools open via the Side Edge Strip)
         // Left column: 5 desktop app icons
         apps.take(rows.coerceAtMost(5)).forEachIndexed { r, app ->
             list.add(
@@ -275,80 +305,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 spanX = 2,
                 spanY = 1,
                 label = ctx.getString(R.string.mini_notes_title)
-            )
-        )
-
-        // Page 1: Nova Productivity & Sakina Board (Adhkar, Prayers, Pomodoro, Tasks, System Monitor, Calculator)
-        list.add(
-            DesktopItem(
-                id = "w_adhkar",
-                type = DesktopItemType.BUILTIN_ADHKAR,
-                page = 1,
-                col = 0,
-                row = 0,
-                spanX = 3.coerceAtMost(cols),
-                spanY = 1,
-                label = ctx.getString(R.string.widget_adhkar_title)
-            )
-        )
-        list.add(
-            DesktopItem(
-                id = "w_prayer",
-                type = DesktopItemType.BUILTIN_PRAYER,
-                page = 1,
-                col = 3.coerceAtMost((cols - 2).coerceAtLeast(0)),
-                row = 0,
-                spanX = 2,
-                spanY = 1,
-                label = ctx.getString(R.string.widget_prayer_title)
-            )
-        )
-        list.add(
-            DesktopItem(
-                id = "w_pomodoro",
-                type = DesktopItemType.BUILTIN_POMODORO,
-                page = 1,
-                col = 0,
-                row = 1,
-                spanX = 2,
-                spanY = 1,
-                label = ctx.getString(R.string.mini_pomodoro_title)
-            )
-        )
-        list.add(
-            DesktopItem(
-                id = "w_system",
-                type = DesktopItemType.BUILTIN_SYSTEM,
-                page = 1,
-                col = 2.coerceAtMost((cols - 2).coerceAtLeast(0)),
-                row = 1,
-                spanX = 2,
-                spanY = 1,
-                label = ctx.getString(R.string.mini_system_title)
-            )
-        )
-        list.add(
-            DesktopItem(
-                id = "w_calc",
-                type = DesktopItemType.BUILTIN_CALCULATOR,
-                page = 1,
-                col = 4.coerceAtMost((cols - 2).coerceAtLeast(0)),
-                row = 1,
-                spanX = 2,
-                spanY = 1,
-                label = ctx.getString(R.string.mini_calc_title)
-            )
-        )
-        list.add(
-            DesktopItem(
-                id = "w_tasks",
-                type = DesktopItemType.BUILTIN_TASKS,
-                page = 1,
-                col = 0,
-                row = 2,
-                spanX = 3.coerceAtMost(cols),
-                spanY = 2.coerceAtMost((rows - 2).coerceAtLeast(1)),
-                label = ctx.getString(R.string.mini_tasks_title)
             )
         )
         return list

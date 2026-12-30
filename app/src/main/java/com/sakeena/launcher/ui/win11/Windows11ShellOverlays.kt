@@ -630,7 +630,7 @@ fun Windows11QuickSettingsFlyout(
                     color = tokens.textSecondary
                 )
                 Text(
-                    text = stringResource(R.string.mini_system_storage, "%.1f".format(telemetry.storageFreeGb)),
+                    text = stringResource(R.string.mini_system_storage, String.format(Locale.US, "%.1f", telemetry.storageFreeGb)),
                     style = MaterialTheme.typography.labelSmall,
                     color = tokens.textMuted
                 )

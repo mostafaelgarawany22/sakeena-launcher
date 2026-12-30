@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +32,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sakeena.core.ui.ArefRuqaaFamily
@@ -49,6 +52,7 @@ import com.sakeena.launcher.islamic.PrayerTimesCalculator
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -58,7 +62,7 @@ import kotlin.math.sin
 /**
  * Nova / Windows 11 Customizable Desktop Clock supporting 12 distinct visual styles,
  * 11 fonts, primary + secondary custom colors, scale factor, transparent vs. glass mode,
- * seconds toggle, and 12h/24h format.
+ * seconds toggle, and 12h/24h format. Always renders Western English digits (0-9).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -84,14 +88,22 @@ fun CustomizableDesktopClock(
     val scale = clock.scale.coerceIn(0.75f, 1.45f)
 
     val hourVal = if (clock.use24Hour) nowTime.hour else ((nowTime.hour % 12).let { if (it == 0) 12 else it })
-    val hh = "%02d".format(hourVal)
-    val mm = "%02d".format(nowTime.minute)
-    val ss = "%02d".format(nowTime.second)
+    val hh = String.format(Locale.US, "%02d", hourVal)
+    val mm = String.format(Locale.US, "%02d", nowTime.minute)
+    val ss = String.format(Locale.US, "%02d", nowTime.second)
     val amPm = if (!clock.use24Hour) (if (nowTime.hour < 12) " AM" else " PM") else ""
     val timeText = if (clock.showSeconds) "$hh:$mm:$ss$amPm" else "$hh:$mm$amPm"
 
     val today = LocalDate.now()
-    val dateFmt = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()) }
+    val dateFmt = remember {
+        DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())
+            .withDecimalStyle(DecimalStyle.STANDARD)
+    }
+    val shortDateFmt = remember {
+        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+            .withDecimalStyle(DecimalStyle.STANDARD)
+    }
+    val weekdayFmt = remember { DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()) }
     val dateText = today.format(dateFmt)
     val arabic = Locale.getDefault().language.startsWith("ar", ignoreCase = true)
     val hijri = remember(today, arabic) { PrayerTimesCalculator.formatHijriDate(today, arabic) }
@@ -205,27 +217,29 @@ fun CustomizableDesktopClock(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        FlipDigitCard(hh, baseColor, tokens.surfaceElevated, tokens.border, scale)
-                        Text(
-                            text = ":",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = (28f * scale).sp,
-                            fontWeight = FontWeight.Bold,
-                            color = secondaryColor
-                        )
-                        FlipDigitCard(mm, baseColor, tokens.surfaceElevated, tokens.border, scale)
-                        if (clock.showSeconds) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FlipDigitCard(hh, baseColor, tokens.surfaceElevated, tokens.border, scale)
                             Text(
                                 text = ":",
                                 fontFamily = JetBrainsMonoFamily,
-                                fontSize = (22f * scale).sp,
-                                color = secondaryColor.copy(alpha = 0.7f)
+                                fontSize = (28f * scale).sp,
+                                fontWeight = FontWeight.Bold,
+                                color = secondaryColor
                             )
-                            FlipDigitCard(ss, secondaryColor, tokens.surfaceElevated, tokens.border, scale * 0.8f)
+                            FlipDigitCard(mm, baseColor, tokens.surfaceElevated, tokens.border, scale)
+                            if (clock.showSeconds) {
+                                Text(
+                                    text = ":",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = (22f * scale).sp,
+                                    color = secondaryColor.copy(alpha = 0.7f)
+                                )
+                                FlipDigitCard(ss, secondaryColor, tokens.surfaceElevated, tokens.border, scale * 0.8f)
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -269,14 +283,14 @@ fun CustomizableDesktopClock(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = today.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())),
+                            text = today.format(weekdayFmt),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = baseColor,
                             maxLines = 1
                         )
                         Text(
-                            text = today.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())),
+                            text = today.format(shortDateFmt),
                             style = MaterialTheme.typography.labelSmall,
                             color = baseColor.copy(alpha = 0.75f),
                             maxLines = 1
@@ -400,29 +414,31 @@ fun CustomizableDesktopClock(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = hh,
-                            fontFamily = chosenFont,
-                            fontSize = (50f * scale).sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = baseColor
-                        )
-                        Text(
-                            text = mm,
-                            fontFamily = chosenFont,
-                            fontSize = (50f * scale).sp,
-                            fontWeight = FontWeight.Light,
-                            color = secondaryColor
-                        )
-                        if (clock.showSeconds) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = ss,
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = (16f * scale).sp,
-                                color = secondaryColor.copy(alpha = 0.8f),
-                                modifier = Modifier.padding(bottom = 8.dp)
+                                text = hh,
+                                fontFamily = chosenFont,
+                                fontSize = (50f * scale).sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = baseColor
                             )
+                            Text(
+                                text = mm,
+                                fontFamily = chosenFont,
+                                fontSize = (50f * scale).sp,
+                                fontWeight = FontWeight.Light,
+                                color = secondaryColor
+                            )
+                            if (clock.showSeconds) {
+                                Text(
+                                    text = ss,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = (16f * scale).sp,
+                                    color = secondaryColor.copy(alpha = 0.8f),
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
                         }
                     }
                     Box(
@@ -446,30 +462,32 @@ fun CustomizableDesktopClock(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = hh,
-                            fontFamily = ReemKufiFamily,
-                            fontSize = (42f * scale).sp,
-                            fontWeight = FontWeight.Bold,
-                            color = baseColor
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(secondaryColor)
-                        )
-                        Text(
-                            text = mm,
-                            fontFamily = ReemKufiFamily,
-                            fontSize = (42f * scale).sp,
-                            fontWeight = FontWeight.Bold,
-                            color = secondaryColor
-                        )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = hh,
+                                fontFamily = ReemKufiFamily,
+                                fontSize = (42f * scale).sp,
+                                fontWeight = FontWeight.Bold,
+                                color = baseColor
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(secondaryColor)
+                            )
+                            Text(
+                                text = mm,
+                                fontFamily = ReemKufiFamily,
+                                fontSize = (42f * scale).sp,
+                                fontWeight = FontWeight.Bold,
+                                color = secondaryColor
+                            )
+                        }
                     }
                     Text(
                         text = "$dateText • $hijri",
@@ -500,15 +518,17 @@ fun CustomizableDesktopClock(
                         color = baseColor
                     )
                     // 6-bit binary dot row showing live seconds (0..59)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (bit in 5 downTo 0) {
-                            val on = ((nowTime.second shr bit) and 1) == 1
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(if (on) secondaryColor else baseColor.copy(alpha = 0.2f))
-                            )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (bit in 5 downTo 0) {
+                                val on = ((nowTime.second shr bit) and 1) == 1
+                                Box(
+                                    modifier = Modifier
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(if (on) secondaryColor else baseColor.copy(alpha = 0.2f))
+                                )
+                            }
                         }
                     }
                 }
@@ -538,14 +558,14 @@ fun CustomizableDesktopClock(
                     )
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = today.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())),
+                            text = today.format(weekdayFmt),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = secondaryColor,
                             maxLines = 1
                         )
                         Text(
-                            text = today.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())),
+                            text = today.format(shortDateFmt),
                             style = MaterialTheme.typography.labelSmall,
                             color = baseColor.copy(alpha = 0.85f),
                             maxLines = 1

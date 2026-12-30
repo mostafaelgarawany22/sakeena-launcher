@@ -106,4 +106,23 @@ class LauncherCoreTest {
         assertEquals("clipboard", decodedClip?.type)
         assertEquals("Copied text", decodedClip?.text)
     }
+
+    @Test
+    fun v410DefaultsAndEnglishDigitsUnderArabicLocale() = kotlinx.coroutines.runBlocking {
+        val defaults = LauncherConfig()
+        assertEquals(5, defaults.configVersion)
+        assertEquals(1, defaults.desktopPages)
+        assertEquals(GestureActionType.NONE, defaults.gestures.swipeUp.action)
+
+        val prevLocale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale("ar", "EG"))
+            val backend = com.sakeena.launcher.voice.LocalStubAssistantBackend()
+            val reply = backend.respond("الساعة كام", "ar-EG", emptyList())
+            assertTrue("Expected ASCII HH:mm digits in: ${reply.text}", Regex("""\d{2}:\d{2}""").containsMatchIn(reply.text))
+            assertTrue("Must not contain Arabic-Indic digits", reply.text.none { it in '\u0660'..'\u0669' })
+        } finally {
+            java.util.Locale.setDefault(prevLocale)
+        }
+    }
 }

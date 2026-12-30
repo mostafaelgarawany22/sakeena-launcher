@@ -145,7 +145,7 @@ data class GestureBinding(
 
 @Serializable
 data class GestureConfig(
-    val swipeUp: GestureBinding = GestureBinding(GestureActionType.OPEN_DRAWER),
+    val swipeUp: GestureBinding = GestureBinding(GestureActionType.NONE),
     val swipeDown: GestureBinding = GestureBinding(GestureActionType.EXPAND_NOTIFICATIONS),
     val twoFingerSwipe: GestureBinding = GestureBinding(GestureActionType.OPEN_RECENTS),
     val doubleTap: GestureBinding = GestureBinding(GestureActionType.OPEN_FOCUS_SCREEN),
@@ -198,12 +198,12 @@ data class MiniAppsState(
 
 @Serializable
 data class LauncherConfig(
-    val configVersion: Int = 4,
+    val configVersion: Int = 5,
     val theme: ThemeConfig = ThemeConfig(),
     val grid: GridConfig = GridConfig(),
     val wallpaper: WallpaperConfig = WallpaperConfig(),
     val clock: ClockConfig = ClockConfig(),
-    val desktopPages: Int = 2,
+    val desktopPages: Int = 1,
     val desktopSeeded: Boolean = false,
     val desktopItems: List<DesktopItem> = emptyList(),
     val dockPackages: List<String> = emptyList(),

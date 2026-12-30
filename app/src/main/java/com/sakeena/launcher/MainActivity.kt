@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +79,8 @@ import com.sakeena.launcher.ui.settings.SettingsSection
 import com.sakeena.launcher.ui.spiritual.AdhkarAndPrayerOverlay
 import com.sakeena.launcher.ui.spiritual.SpiritualSettingsPane
 import com.sakeena.launcher.ui.win11.NovaFloatingTopBar
+import com.sakeena.launcher.ui.win11.SideBoardEdgeHandle
+import com.sakeena.launcher.ui.win11.SideNovaBoardOverlay
 import com.sakeena.launcher.ui.win11.Windows11QuickSettingsFlyout
 import com.sakeena.launcher.ui.win11.Windows11StartMenuOverlay
 import com.sakeena.launcher.voice.AssistantAction
@@ -89,6 +92,7 @@ enum class ActivePanel {
     START_MENU,
     QUICK_SETTINGS,
     WIDGETS_BOARD,
+    SIDE_BOARD,
     HONOR_PHONE,
     DRAWER,
     RECENTS,
@@ -208,7 +212,7 @@ class MainActivity : ComponentActivity() {
 
             SakinaTheme(config = config.theme) {
                 val tokens = LocalSakinaTokens.current
-                val pagerState = rememberPagerState(pageCount = { config.desktopPages })
+                val pagerState = rememberPagerState(pageCount = { config.desktopPages.coerceAtLeast(1) })
                 val scrollFraction = if (config.desktopPages > 1) {
                     (pagerState.currentPage + pagerState.currentPageOffsetFraction) / (config.desktopPages - 1).toFloat()
                 } else 0.5f
@@ -417,6 +421,16 @@ class MainActivity : ComponentActivity() {
                             onOpenFocusScreen = { activePanel = ActivePanel.FOCUS },
                             onLaunchApp = viewModel::launchAppSafely,
                             onToggleDockPin = viewModel::toggleDockPin
+                        )
+                    }
+
+                    // Side Edge Pull Strip (replaces Desktop Page 2 — tap or swipe inward to open Side Nova Board)
+                    if (activePanel == ActivePanel.NONE) {
+                        SideBoardEdgeHandle(
+                            onOpen = { activePanel = ActivePanel.SIDE_BOARD },
+                            modifier = Modifier
+                                .align(AbsoluteAlignment.CenterRight)
+                                .padding(bottom = 52.dp)
                         )
                     }
 
@@ -668,8 +682,25 @@ class MainActivity : ComponentActivity() {
                             onDismiss = { activePanel = ActivePanel.NONE }
                         )
 
+                        ActivePanel.SIDE_BOARD,
                         ActivePanel.NONE -> Unit
                     }
+
+                    // Animated Slide-Out Side Nova & Sakina Board (opened via edge strip)
+                    SideNovaBoardOverlay(
+                        visible = activePanel == ActivePanel.SIDE_BOARD,
+                        config = config,
+                        nowTime = nowTime,
+                        telemetry = telemetry,
+                        currentDhikr = currentDhikr,
+                        onCycleDhikr = viewModel::cycleDhikr,
+                        onOpenSpiritualSheet = { activePanel = ActivePanel.SPIRITUAL },
+                        onAddQuickTask = viewModel::addQuickTask,
+                        onToggleQuickTask = viewModel::toggleQuickTask,
+                        onDeleteQuickTask = viewModel::deleteQuickTask,
+                        onOpenWidgetsBoard = { activePanel = ActivePanel.WIDGETS_BOARD },
+                        onDismiss = { activePanel = ActivePanel.NONE }
+                    )
 
                     AnimatedVisibility(
                         visible = toastMessage != null,

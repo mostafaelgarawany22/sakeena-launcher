@@ -362,7 +362,7 @@
     <string name="mini_system_title">مراقب النظام</string>
     <string name="mini_system_ram">الرام %1$d%%</string>
     <string name="mini_system_storage">متاح %1$s جيجا</string>
-    <string name="widget_desc_clock">7 أشكال ساعات مع 11 خطًا وتخصيص كامل</string>
+    <string name="widget_desc_clock">12 شكل ساعة مع 11 خطًا وتخصيص كامل</string>
     <string name="widget_desc_music">تحكم مباشر في سبوتيفاي ويوتيوب وأي صوت يعمل</string>
     <string name="widget_desc_adhkar">آيات السكينة وأذكار متجددة بخط المصحف</string>
     <string name="widget_desc_prayer">مواقيت الصلاة أوفلاين والتاريخ الهجري</string>
@@ -409,4 +409,9 @@
     <string name="theme_mood_violet">بنفسجي ليلي</string>
     <string name="home_change_wallpaper">تغيير الخلفية</string>
     <string name="home_customize_colors">تحديد الألوان والثيم</string>
+
+    <!-- Side Nova & Sakina Slide-Out Board (v4.1.0) -->
+    <string name="side_board_title">لوحة Nova والسكينة</string>
+    <string name="side_board_subtitle">الأذكار ومواقيت الصلاة والمؤقت والمهام والنظام</string>
+    <string name="side_board_handle_cd">فتح شريط لوحة Nova والسكينة الجانبي</string>
 </resources>

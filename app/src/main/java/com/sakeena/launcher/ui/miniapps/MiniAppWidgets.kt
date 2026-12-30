@@ -88,6 +88,7 @@ import com.sakeena.launcher.data.QuickTaskItem
 import com.sakeena.launcher.system.NowPlayingState
 import com.sakeena.launcher.system.SystemTelemetry
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 /**
  * 1. Live Music Controller Desktop Widget
@@ -285,7 +286,7 @@ fun PomodoroWidget(
                 )
             }
             Text(
-                text = "%02d:%02d".format(mins, secs),
+                text = String.format(Locale.US, "%02d:%02d", mins, secs),
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
@@ -388,7 +389,7 @@ private fun CalculatorDialog(
     var clearOnNext by remember { mutableStateOf(false) }
 
     fun formatNum(v: Double): String {
-        return if (v == v.toLong().toDouble()) v.toLong().toString() else "%.4f".format(v).trimEnd('0').trimEnd('.')
+        return if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.4f", v).trimEnd('0').trimEnd('.')
     }
 
     fun applyOp(op: Char) {
@@ -673,7 +674,7 @@ fun SystemMonitorWidget(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.mini_system_ram, telemetry.ramUsedPercent), style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-                Text(stringResource(R.string.mini_system_storage, "%.1f".format(telemetry.storageFreeGb)), style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+                Text(stringResource(R.string.mini_system_storage, String.format(Locale.US, "%.1f", telemetry.storageFreeGb)), style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
             }
             Box(
                 modifier = Modifier

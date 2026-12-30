@@ -49,6 +49,7 @@ import com.sakeena.launcher.notifications.ActiveNotificationItem
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.util.Locale
 
 /**
@@ -68,8 +69,11 @@ fun FocusScreenOverlay(
     onReturnToDesktop: () -> Unit
 ) {
     val tokens = LocalSakinaTokens.current
-    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    val dateFmt = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault()) }
+    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.US) }
+    val dateFmt = remember {
+        DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())
+            .withDecimalStyle(DecimalStyle.STANDARD)
+    }
     val arabic = Locale.getDefault().language.startsWith("ar", ignoreCase = true)
     val today = LocalDate.now()
     val hijri = remember(today, arabic) { PrayerTimesCalculator.formatHijriDate(today, arabic) }

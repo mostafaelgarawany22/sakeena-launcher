@@ -1,11 +1,18 @@
-# Sakina (سكينة) — v4.0.0 Windows 11 + Nova Tablet Launcher
+# Sakina (سكينة) — v4.1.0 Windows 11 + Nova Tablet Launcher
 
-**Sakina (سكينة)** is a Windows 11 + Nova desktop-class Android tablet launcher built with **Kotlin**, **Jetpack Compose**, **Material 3**, and **Gradle Kotlin DSL** (`minSdk 28`, `targetSdk 35`, `applicationId = com.sakeena.launcher`, `versionName = 4.0.0`, `versionCode = 4`).
+**Sakina (سكينة)** is a Windows 11 + Nova desktop-class Android tablet launcher built with **Kotlin**, **Jetpack Compose**, **Material 3**, and **Gradle Kotlin DSL** (`minSdk 28`, `targetSdk 35`, `applicationId = com.sakeena.launcher`, `versionName = 4.1.0`, `versionCode = 5`).
 
-## Direct Downloads (`v4.0.0`)
+## Direct Downloads (`v4.1.0`)
 
-- **Tablet Launcher (`com.sakeena.launcher`, v4.0.0):** [Download SakinaLauncher-v4.0.0.apk](https://github.com/mostafaelgarawany22/sakeena-launcher/raw/main/releases/SakinaLauncher-v4.0.0.apk)
+- **Tablet Launcher (`com.sakeena.launcher`, v4.1.0):** [Download SakinaLauncher-v4.1.0.apk](https://github.com/mostafaelgarawany22/sakeena-launcher/raw/main/releases/SakinaLauncher-v4.1.0.apk)
 - **Optional Phone Companion (`com.sakeena.companion`):** [Download SakinaCompanion-v3.0.0.apk](https://github.com/mostafaelgarawany22/sakeena-launcher/raw/main/releases/SakinaCompanion-v3.0.0.apk)
+
+## What's New in `v4.1.0`
+
+- **English Digits Everywhere (`0-9`)**: All 12 desktop clock styles, Taskbar time & date, Focus screen, Prayer Times, Pomodoro timer, Calculator, and System Monitor always display Western English numerals even on Arabic RTL tablets, with LTR digit ordering (`HH:MM`).
+- **Fixed RTL Desktop Dragging**: Dragging icons or widgets left/right on the desktop now follows physical finger movement in both Arabic RTL and English LTR locales, and repeated drags always update from live coordinates.
+- **Dedicated App Drawer Icon (Swipe-Up Disabled)**: Removed the swipe-up App Drawer gesture by default and added a dedicated App Drawer icon button directly on the Windows 11 Taskbar.
+- **Side Edge Pull Strip (`Nova & Sakina Board`)**: Replaced the second desktop page with a sleek right-edge translucent strip (tap or swipe inward) that slides out the full Adhkar, Prayer Times, Pomodoro, System Monitor, Calculator, and Quick Tasks board while keeping the desktop a single clean Windows 11 page.
 
 ## Modules
 
@@ -13,11 +20,11 @@
 - `:app` — Main tablet launcher (`com.sakeena.launcher`), registered as a system `HOME` app (`MAIN` + `HOME` + `DEFAULT`, `launchMode="singleTask"`, `stateNotNeeded="true"`).
 - `:companion` — Separate optional Android companion phone app (`com.sakeena.companion`) as a Wi-Fi fallback alongside **HONOR Smart Control / HONOR Connect / MagicRing**.
 
-## Highlights (`v4.0.0`)
+## Highlights (`v4.x`)
 
 1. **Authentic Windows 11 Shell + Subtle Sakina Touch**
-   - Full-width translucent **Windows 11 Fluent Taskbar** with Widgets Board button, 4-pane luminous **Start Button**, Search pill, Task View, centered/aligned Pinned + Running apps (with glowing Windows 11 active underline indicators), Voice Mic, Honor Connect button, Quick Settings cluster (Wi-Fi/Volume/Battery), and stacked Time/Date.
-   - Floating **Windows 11 Start Menu** (search bar, pinned grid, All Apps, recommended/recent apps, quick footer) and **Windows 11 Quick Settings Flyout** (live Music Player, Volume slider, Wi-Fi/Bluetooth/HONOR Connect/Focus/Adhkar tiles).
+   - Full-width translucent **Windows 11 Fluent Taskbar** with Widgets Board button, 4-pane luminous **Start Button**, dedicated **App Drawer icon**, Search pill, Task View, centered/aligned Pinned + Running apps (with glowing Windows 11 active underline indicators), Voice Mic, Honor Connect button, Quick Settings cluster (Wi-Fi/Volume/Battery), and stacked Time/Date.
+   - Floating **Windows 11 Start Menu** (search bar, pinned grid, All Apps, recommended/recent apps, quick footer), **Windows 11 Quick Settings Flyout**, and **Side Nova & Sakina Board** edge strip.
    - **10 Built-in Windows 11 Bloom & Sakina Aura wallpapers** (with visual thumbnails + user-customizable 2-color gradient wallpaper) + gallery picker, system wallpaper, blur & dim sliders.
 2. **Nova Floating Top Bar & 12 Customizable Desktop Clock Styles**
    - Slim centered **Nova Floating Bar** at top of desktop showing live Now-Playing Music controls or calmly rotating Quranic verses (`Amiri Quran`) + Next Prayer countdown, expanding on tap into the full Adhkar, Tasbih & Prayer Times Hub.
@@ -61,5 +68,5 @@ gradle :app:assembleRelease :companion:assembleRelease
 ```
 
 Release APKs are output to:
-- `releases/SakinaLauncher-v3.0.0.apk` (`com.sakeena.launcher`, `versionCode 3`, `versionName 3.0.0`)
+- `releases/SakinaLauncher-v4.1.0.apk` (`com.sakeena.launcher`, `versionCode 5`, `versionName 4.1.0`)
 - `releases/SakinaCompanion-v3.0.0.apk` (`com.sakeena.companion`, `versionCode 3`, `versionName 3.0.0`)

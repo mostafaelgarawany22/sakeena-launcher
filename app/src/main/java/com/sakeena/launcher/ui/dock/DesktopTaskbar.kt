@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.Mic
@@ -69,14 +70,15 @@ import com.sakeena.launcher.ui.components.AppIconImage
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Authentic Windows 11 Fluent Taskbar:
  * - Left: Widgets Board button
- * - Center (or Start-aligned): 4-pane Windows Start Button, Search Pill, Task View, Pinned + Running apps
- *   (with Windows 11 glowing underline indicators), Voice Mic
+ * - Center (or Start-aligned): 4-pane Windows Start Button, Dedicated App Drawer Icon,
+ *   Search Pill, Task View, Pinned + Running apps (with Windows 11 glowing underline indicators), Voice Mic
  * - Right (System Tray): Honor Phone Link button, Quick Settings cluster (Wi-Fi/Volume/Battery),
- *   and stacked Windows 11 Clock + Date.
+ *   and stacked Windows 11 Clock + Date in English digits.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -105,8 +107,8 @@ fun DesktopTaskbar(
     val tokens = LocalSakinaTokens.current
     var revealedWhenAutoHide by remember { mutableStateOf(false) }
     val showBar = !config.grid.dockAutoHide || revealedWhenAutoHide
-    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    val dateFmt = remember { DateTimeFormatter.ofPattern("d/M/yyyy") }
+    val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.US) }
+    val dateFmt = remember { DateTimeFormatter.ofPattern("d/M/yyyy", Locale.US) }
 
     val pinnedApps = remember(config.dockPackages, installedApps, config.grid.dockMaxIcons) {
         config.dockPackages
@@ -122,24 +124,24 @@ fun DesktopTaskbar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .pointerInput(config.grid.dockAutoHide) {
-                var accum = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { accum = 0f },
-                    onVerticalDrag = { _, dragAmount -> accum += dragAmount },
-                    onDragEnd = {
-                        if (accum < -55f) {
-                            if (config.grid.dockAutoHide && !revealedWhenAutoHide) {
-                                revealedWhenAutoHide = true
-                            } else {
-                                onOpenDrawer()
+            .then(
+                if (config.grid.dockAutoHide) {
+                    Modifier.pointerInput(config.grid.dockAutoHide) {
+                        var accum = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { accum = 0f },
+                            onVerticalDrag = { _, dragAmount -> accum += dragAmount },
+                            onDragEnd = {
+                                if (accum < -55f) {
+                                    revealedWhenAutoHide = true
+                                } else if (accum > 55f) {
+                                    revealedWhenAutoHide = false
+                                }
                             }
-                        } else if (accum > 55f && config.grid.dockAutoHide) {
-                            revealedWhenAutoHide = false
-                        }
+                        )
                     }
-                )
-            },
+                } else Modifier
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (config.grid.dockAutoHide && !revealedWhenAutoHide) {
@@ -197,7 +199,7 @@ fun DesktopTaskbar(
                         }
                     }
 
-                    // CENTER: Windows 11 Start + Search + Task View + Pinned/Running Apps + Voice
+                    // CENTER: Windows 11 Start + App Drawer Icon + Search + Task View + Pinned/Running Apps + Voice
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -212,6 +214,24 @@ fun DesktopTaskbar(
                         // Windows 11 Fluent 4-pane Start button
                         TaskbarTileButton(onClick = onOpenStartMenu) {
                             Windows11StartLogo(accent = tokens.accent, modifier = Modifier.size(24.dp))
+                        }
+
+                        // Dedicated App Drawer Icon (replaces swipe-up gesture)
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(tokens.accentSoft)
+                                .border(1.dp, tokens.accent.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
+                                .clickable { onOpenDrawer() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Apps,
+                                contentDescription = stringResource(R.string.drawer_title),
+                                tint = tokens.accent,
+                                modifier = Modifier.size(21.dp)
+                            )
                         }
 
                         // Compact Search Pill
